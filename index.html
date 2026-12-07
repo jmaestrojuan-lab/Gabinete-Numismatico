@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
     tailwind.config = {
@@ -141,8 +142,9 @@
               <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-slateDeep leading-none">
                 Gabinete Numismático
               </h1>
-              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-parchmentDark text-bronze border border-cardBorder">
-                ARCHIVO HISTÓRICO
+              <span id="db-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-parchmentDark text-inkMuted border border-cardBorder">
+                <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span id="db-status-text">Modo local/demo (sin configurar)</span>
               </span>
             </div>
             <p class="text-xs sm:text-sm text-inkMuted mt-1">
@@ -153,6 +155,15 @@
 
         <!-- Primary Action Toolbar -->
         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <button onclick="openSupabaseModal()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-50/90 hover:bg-amber-100/80 text-slateDeep border border-goldAntique/50 transition-all shadow-xs cursor-pointer"
+            title="Configurar conexión a Supabase e iniciar sesión">
+            <svg class="w-4 h-4 text-bronze" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+            </svg>
+            <span id="supabase-btn-label">Base de datos</span>
+          </button>
+
           <!-- Hidden CSV File Input -->
           <input type="file" id="csv-file-input" accept=".csv,text/csv" class="hidden" />
           
@@ -648,6 +659,76 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: SUPABASE CONNECTION & SESSION MANAGER                        -->
+  <!-- ===================================================================== -->
+  <div id="supabase-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slateDeep/65 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white rounded-3xl border border-cardBorder shadow-modal max-w-xl w-full overflow-hidden animate-[cardFadeIn_0.25s_ease-out]">
+      <div class="px-5 sm:px-7 py-4 bg-slateDeep text-white flex items-center justify-between">
+        <div>
+          <h2 class="font-serif text-2xl font-bold tracking-tight">Conexión Supabase · <span class="font-mono text-base text-goldAntique">monedas_historicas</span></h2>
+          <p class="text-xs text-slate-300 mt-0.5">Sincronización automática entre ordenador, tablet y móvil</p>
+        </div>
+        <button onclick="closeSupabaseModal()" class="p-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-7 space-y-5">
+        <!-- Connection Credentials Form -->
+        <form id="supabase-config-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slateDeep mb-1">Project URL</label>
+            <input type="url" id="sb-project-url" required placeholder="https://xxxxxxxxxxxx.supabase.co"
+              class="w-full px-3 py-2 rounded-xl bg-parchment/70 border border-cardBorder font-mono text-xs focus:outline-none focus:border-bronze focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slateDeep mb-1">Anon / Publishable Key</label>
+            <input type="password" id="sb-anon-key" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+              class="w-full px-3 py-2 rounded-xl bg-parchment/70 border border-cardBorder font-mono text-xs focus:outline-none focus:border-bronze focus:bg-white" />
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="clearSupabaseConfig()" class="text-xs text-red-700 hover:underline cursor-pointer">
+              Borrar credenciales locales
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slateDeep hover:bg-slate-800 text-white transition cursor-pointer">
+              Guardar y conectar
+            </button>
+          </div>
+        </form>
+
+        <!-- Session / Auth Box -->
+        <div id="sb-auth-section" class="border-t border-cardBorder pt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif text-lg font-bold text-slateDeep">Sesión de usuario</h3>
+            <span id="sb-session-info" class="text-xs font-mono text-inkMuted">Sin sesión</span>
+          </div>
+
+          <form id="sb-login-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="email" id="sb-email" required placeholder="tu-correo@ejemplo.com"
+              class="px-3 py-2 rounded-xl bg-parchment/70 border border-cardBorder text-xs focus:outline-none focus:border-bronze focus:bg-white" />
+            <input type="password" id="sb-password" required placeholder="Contraseña"
+              class="px-3 py-2 rounded-xl bg-parchment/70 border border-cardBorder text-xs focus:outline-none focus:border-bronze focus:bg-white" />
+            <div class="sm:col-span-2 flex items-center justify-end gap-2">
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-bronze hover:bg-bronzeHover text-white transition cursor-pointer">
+                Iniciar sesión
+              </button>
+            </div>
+          </form>
+
+          <div id="sb-logged-in-bar" class="hidden items-center justify-between bg-parchment/80 p-3 rounded-xl border border-cardBorder">
+            <span id="sb-user-email" class="text-xs font-medium text-slateDeep truncate"></span>
+            <button type="button" onclick="handleSupabaseLogout()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-parchmentDark text-red-700 border border-cardBorder transition cursor-pointer">
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. INITIAL SAMPLE DATA (Extracted accurately from Colección_Histórica.csv)
@@ -912,10 +993,303 @@
     // =========================================================================
     const STORAGE_KEY = 'gabinete_numismatico_coins_v1';
     const BANNER_DISMISSED_KEY = 'gabinete_numismatico_banner_dismissed';
+    const SB_CONFIG_KEY = 'gabinete_numismatico_supabase_cfg_v1';
 
     let coins = [];
     let currentViewMode = 'grid'; // 'grid' | 'list'
     let activeDetailCoinId = null;
+
+    // Supabase runtime state
+    let sbClient = null;
+    let sbSession = null;
+    let sbRealtimeChannel = null;
+
+    function getSavedSupabaseConfig() {
+      try {
+        const raw = localStorage.getItem(SB_CONFIG_KEY);
+        if (!raw) return null;
+        const cfg = JSON.parse(raw);
+        if (cfg && cfg.url && cfg.anonKey) return cfg;
+      } catch (e) {
+        console.error('Error reading Supabase config:', e);
+      }
+      return null;
+    }
+
+    function isSupabaseReady() {
+      return Boolean(sbClient && sbSession);
+    }
+
+    function updateDatabaseStatusUI() {
+      const badge = document.getElementById('db-status-badge');
+      const dot = document.getElementById('db-status-dot');
+      const text = document.getElementById('db-status-text');
+      const btnLabel = document.getElementById('supabase-btn-label');
+
+      if (!sbClient) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        text.textContent = 'Modo local/demo (sin configurar)';
+        btnLabel.textContent = 'Conectar Supabase';
+      } else if (!sbSession) {
+        dot.className = 'w-2 h-2 rounded-full bg-orange-500';
+        text.textContent = 'Sesión requerida';
+        btnLabel.textContent = 'Iniciar sesión';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-600';
+        text.textContent = 'Conectado a Supabase';
+        btnLabel.textContent = 'Sesión activa';
+      }
+
+      const sessionInfo = document.getElementById('sb-session-info');
+      const loginForm = document.getElementById('sb-login-form');
+      const loggedBar = document.getElementById('sb-logged-in-bar');
+      const userEmail = document.getElementById('sb-user-email');
+
+      if (sbSession && sbSession.user) {
+        sessionInfo.textContent = 'Autenticado';
+        loginForm.classList.add('hidden');
+        loggedBar.classList.remove('hidden');
+        loggedBar.classList.add('flex');
+        userEmail.textContent = sbSession.user.email || 'Usuario autenticado';
+      } else {
+        sessionInfo.textContent = 'Sin sesión';
+        loginForm.classList.remove('hidden');
+        loggedBar.classList.add('hidden');
+        loggedBar.classList.remove('flex');
+        userEmail.textContent = '';
+      }
+    }
+
+    // Mapping helpers between App coin object and public.monedas_historicas row
+    function parseNumColeccion(colStr) {
+      const match = (colStr || '').toString().match(/\d+/);
+      return match ? parseInt(match[0], 10) : null;
+    }
+
+    function formatNumColeccion(num) {
+      if (num === null || num === undefined || Number.isNaN(Number(num))) return '#---';
+      return '#' + String(num).padStart(3, '0');
+    }
+
+    function parseMarcaTemporalToDate(tsStr) {
+      if (!tsStr) return null;
+      // Supports DD/MM/YYYY HH:mm:ss or YYYY-MM-DD
+      const dmy = tsStr.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (dmy) {
+        const day = dmy[1].padStart(2, '0');
+        const month = dmy[2].padStart(2, '0');
+        return `${dmy[3]}-${month}-${day}`;
+      }
+      const iso = tsStr.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+      return iso ? iso[1] : null;
+    }
+
+    function coinToDbRow(coin) {
+      const parsedNum = parseNumColeccion(coin.colNumber);
+      return {
+        num_coleccion: parsedNum !== null ? parsedNum : getNextCollectionNumeric(),
+        marca_temporal: parseMarcaTemporalToDate(coin.timestamp),
+        identificacion: coin.identification || null,
+        pais_contexto: coin.country || null,
+        periodo: coin.period || null,
+        fecha: coin.date || null,
+        tipo_valor: coin.type || null,
+        variante: coin.variant || null,
+        ceca: coin.mint || null,
+        material_tecnica: coin.material || null,
+        peso: coin.weight || null,
+        medida: coin.measure || null,
+        descripcion_anverso: coin.obverse || null,
+        descripcion_reverso: coin.reverse || null,
+        descripcion_complementaria: coin.complementary || null,
+        observaciones: coin.observations || null,
+        referencias: coin.references || null
+      };
+    }
+
+    function dbRowToCoin(row) {
+      return {
+        id: row.id ? String(row.id) : ('db-' + row.num_coleccion),
+        colNumber: formatNumColeccion(row.num_coleccion),
+        timestamp: row.marca_temporal || '',
+        identification: row.identificacion || 'Pieza sin identificar',
+        country: row.pais_contexto || '',
+        period: row.periodo || '',
+        date: row.fecha || '',
+        type: row.tipo_valor || '',
+        variant: row.variante || '',
+        mint: row.ceca || '',
+        material: row.material_tecnica || '',
+        weight: row.peso || '',
+        measure: row.medida || '',
+        obverse: row.descripcion_anverso || '',
+        reverse: row.descripcion_reverso || '',
+        complementary: row.descripcion_complementaria || '',
+        observations: row.observaciones || '',
+        references: row.referencias || '',
+        image: ''
+      };
+    }
+
+    function getNextCollectionNumeric() {
+      let maxNum = 0;
+      coins.forEach(c => {
+        const n = parseColNumberNumeric(c.colNumber);
+        if (n !== 999999 && n > maxNum) maxNum = n;
+      });
+      return maxNum + 1;
+    }
+
+    async function fetchCoinsFromSupabase() {
+      if (!isSupabaseReady()) return false;
+      try {
+        const { data, error } = await sbClient
+          .from('monedas_historicas')
+          .select('*')
+          .order('num_coleccion', { ascending: true });
+
+        if (error) throw error;
+        coins = (data || []).map(dbRowToCoin);
+        saveCoinsToStorage();
+        refreshUI();
+        return true;
+      } catch (err) {
+        console.error('Error fetching from monedas_historicas:', err);
+        showToast('Error al cargar desde Supabase: ' + (err.message || err), 'error');
+        return false;
+      }
+    }
+
+    function subscribeToSupabaseRealtime() {
+      if (sbRealtimeChannel && sbClient) {
+        sbClient.removeChannel(sbRealtimeChannel);
+        sbRealtimeChannel = null;
+      }
+      if (!isSupabaseReady()) return;
+
+      sbRealtimeChannel = sbClient
+        .channel('public:monedas_historicas')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'monedas_historicas' },
+          () => {
+            fetchCoinsFromSupabase();
+          }
+        )
+        .subscribe();
+    }
+
+    async function initSupabaseConnection() {
+      const cfg = getSavedSupabaseConfig();
+      if (!cfg || !window.supabase || !window.supabase.createClient) {
+        sbClient = null;
+        sbSession = null;
+        updateDatabaseStatusUI();
+        return;
+      }
+
+      try {
+        sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+        const { data, error } = await sbClient.auth.getSession();
+        if (error) throw error;
+        sbSession = data.session || null;
+        updateDatabaseStatusUI();
+
+        sbClient.auth.onAuthStateChange(async (_event, session) => {
+          sbSession = session || null;
+          updateDatabaseStatusUI();
+          if (sbSession) {
+            subscribeToSupabaseRealtime();
+            await fetchCoinsFromSupabase();
+          } else if (sbRealtimeChannel) {
+            sbClient.removeChannel(sbRealtimeChannel);
+            sbRealtimeChannel = null;
+          }
+        });
+
+        if (sbSession) {
+          subscribeToSupabaseRealtime();
+          await fetchCoinsFromSupabase();
+        }
+      } catch (err) {
+        console.error('Supabase init error:', err);
+        showToast('No se pudo inicializar Supabase: ' + (err.message || err), 'error');
+        updateDatabaseStatusUI();
+      }
+    }
+
+    function openSupabaseModal() {
+      const cfg = getSavedSupabaseConfig();
+      document.getElementById('sb-project-url').value = cfg ? cfg.url : '';
+      document.getElementById('sb-anon-key').value = cfg ? cfg.anonKey : '';
+      updateDatabaseStatusUI();
+      const modal = document.getElementById('supabase-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSupabaseModal() {
+      const modal = document.getElementById('supabase-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function clearSupabaseConfig() {
+      localStorage.removeItem(SB_CONFIG_KEY);
+      if (sbRealtimeChannel && sbClient) {
+        sbClient.removeChannel(sbRealtimeChannel);
+        sbRealtimeChannel = null;
+      }
+      sbClient = null;
+      sbSession = null;
+      document.getElementById('sb-project-url').value = '';
+      document.getElementById('sb-anon-key').value = '';
+      updateDatabaseStatusUI();
+      showToast('Credenciales de Supabase eliminadas de este dispositivo.');
+    }
+
+    async function handleSupabaseLogout() {
+      if (!sbClient) return;
+      await sbClient.auth.signOut();
+      sbSession = null;
+      updateDatabaseStatusUI();
+      showToast('Sesión cerrada.');
+    }
+
+    document.getElementById('supabase-config-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const url = document.getElementById('sb-project-url').value.trim().replace(/\/+$/, '');
+      const anonKey = document.getElementById('sb-anon-key').value.trim();
+      if (!url || !anonKey) return;
+
+      localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, anonKey }));
+      await initSupabaseConnection();
+      showToast('Configuración de Supabase guardada.');
+    });
+
+    document.getElementById('sb-login-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!sbClient) {
+        showToast('Primero guarda la Project URL y la Anon Key.', 'warning');
+        return;
+      }
+      const email = document.getElementById('sb-email').value.trim();
+      const password = document.getElementById('sb-password').value;
+
+      try {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        sbSession = data.session;
+        updateDatabaseStatusUI();
+        subscribeToSupabaseRealtime();
+        await fetchCoinsFromSupabase();
+        closeSupabaseModal();
+        showToast('Sesión iniciada y colección sincronizada.');
+      } catch (err) {
+        console.error('Login error:', err);
+        showToast('Error al iniciar sesión: ' + (err.message || err), 'error');
+      }
+    });
 
     function loadCoinsFromStorage() {
       try {
@@ -1031,7 +1405,7 @@
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = function (event) {
+      reader.onload = async function (event) {
         try {
           const csvText = event.target.result;
           const rows = parseCSV(csvText);
@@ -1098,6 +1472,26 @@
           if (importedCoins.length === 0) {
             showToast('No se encontraron registros válidos en el CSV.', 'error');
             return;
+          }
+
+          if (isSupabaseReady()) {
+            try {
+              const payload = importedCoins.map(coinToDbRow);
+              const { error } = await sbClient
+                .from('monedas_historicas')
+                .upsert(payload, { onConflict: 'num_coleccion' });
+
+              if (error) throw error;
+              dismissSampleBanner();
+              resetAllFilters();
+              await fetchCoinsFromSupabase();
+              showToast(`¡Sincronizadas ${importedCoins.length} fichas en Supabase (upsert por # Colección)!`);
+              return;
+            } catch (err) {
+              console.error('Error upserting CSV to Supabase:', err);
+              showToast('Error al subir CSV a Supabase: ' + (err.message || err), 'error');
+              return;
+            }
           }
 
           coins = importedCoins;
@@ -1649,7 +2043,29 @@
         openConfirmDialog(
           'Eliminar ficha numismática',
           `¿Estás seguro de que deseas eliminar permanentemente la ficha ${coin.colNumber} ("${coin.identification}")?`,
-          () => {
+          async () => {
+            if (isSupabaseReady()) {
+              try {
+                let query = sbClient.from('monedas_historicas').delete();
+                const parsedNum = parseNumColeccion(coin.colNumber);
+                if (coin.id && !String(coin.id).startsWith('sample-') && !String(coin.id).startsWith('coin-') && !String(coin.id).startsWith('csv-')) {
+                  query = query.eq('id', coin.id);
+                } else if (parsedNum !== null) {
+                  query = query.eq('num_coleccion', parsedNum);
+                }
+                const { error } = await query;
+                if (error) throw error;
+                closeDetailModal();
+                await fetchCoinsFromSupabase();
+                showToast('Ficha eliminada de Supabase.');
+                return;
+              } catch (err) {
+                console.error('Delete error:', err);
+                showToast('Error al eliminar en Supabase: ' + (err.message || err), 'error');
+                return;
+              }
+            }
+
             coins = coins.filter(c => c.id !== coin.id);
             saveCoinsToStorage();
             closeDetailModal();
@@ -1814,15 +2230,22 @@
       modal.classList.add('flex');
     }
 
+    function closeFormModal() {
+      const modal = document.getElementById('form-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     function duplicateCoin(coinId) {
       const coin = coins.find(c => c.id === coinId);
       if (!coin) return;
 
-      openCoinModal(null);
-      document.getElementById('form-modal-title').textContent = 'Duplicar Ficha (Nueva Variante)';
+      openCoinModal();
+      document.getElementById('form-modal-title').textContent = `Duplicar Ficha ${coin.colNumber}`;
+      document.getElementById('field-id').value = '';
       document.getElementById('field-colNumber').value = getNextCollectionNumber();
       document.getElementById('field-timestamp').value = formatCurrentTimestamp();
-      document.getElementById('field-identification').value = coin.identification + ' (Variante)';
+      document.getElementById('field-identification').value = coin.identification || '';
       document.getElementById('field-country').value = coin.country || '';
       document.getElementById('field-period').value = coin.period || '';
       document.getElementById('field-date').value = coin.date || '';
@@ -1830,19 +2253,17 @@
       document.getElementById('field-variant').value = coin.variant || '';
       document.getElementById('field-mint').value = coin.mint || '';
       document.getElementById('field-material').value = coin.material || '';
+      document.getElementById('field-weight').value = coin.weight || '';
+      document.getElementById('field-measure').value = coin.measure || '';
       document.getElementById('field-obverse').value = coin.obverse || '';
       document.getElementById('field-reverse').value = coin.reverse || '';
       document.getElementById('field-complementary').value = coin.complementary || '';
+      document.getElementById('field-observations').value = coin.observations || '';
       document.getElementById('field-references').value = coin.references || '';
+      document.getElementById('field-image').value = coin.image || '';
     }
 
-    function closeFormModal() {
-      const modal = document.getElementById('form-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    document.getElementById('coin-form').addEventListener('submit', function (e) {
+    document.getElementById('coin-form').addEventListener('submit', async function (e) {
       e.preventDefault();
 
       const existingId = document.getElementById('field-id').value;
@@ -1867,6 +2288,36 @@
         references: document.getElementById('field-references').value.trim(),
         image: document.getElementById('field-image').value.trim()
       };
+
+      if (isSupabaseReady()) {
+        try {
+          const rowPayload = coinToDbRow(record);
+          const isRealDbId = existingId && !String(existingId).startsWith('sample-') && !String(existingId).startsWith('coin-') && !String(existingId).startsWith('csv-');
+
+          if (isRealDbId) {
+            const { error } = await sbClient
+              .from('monedas_historicas')
+              .update(rowPayload)
+              .eq('id', existingId);
+            if (error) throw error;
+            showToast(`Ficha ${record.colNumber} actualizada en Supabase.`);
+          } else {
+            const { error } = await sbClient
+              .from('monedas_historicas')
+              .upsert(rowPayload, { onConflict: 'num_coleccion' });
+            if (error) throw error;
+            showToast(`Ficha ${record.colNumber} guardada en Supabase.`);
+          }
+
+          closeFormModal();
+          await fetchCoinsFromSupabase();
+          return;
+        } catch (err) {
+          console.error('Save error in Supabase:', err);
+          showToast('Error al guardar en Supabase: ' + (err.message || err), 'error');
+          return;
+        }
+      }
 
       if (existingId) {
         const idx = coins.findIndex(c => c.id === existingId);
@@ -1976,10 +2427,14 @@
     document.getElementById('form-modal').addEventListener('click', (e) => {
       if (e.target.id === 'form-modal') closeFormModal();
     });
+    document.getElementById('supabase-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'supabase-modal') closeSupabaseModal();
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeDetailModal();
         closeFormModal();
+        closeSupabaseModal();
       }
     });
 
@@ -1990,6 +2445,7 @@
       }
       loadCoinsFromStorage();
       refreshUI();
+      initSupabaseConnection();
     });
   </script>
 </body>
