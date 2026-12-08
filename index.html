@@ -638,32 +638,12 @@
       <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
         <div id="sb-modal-feedback" class="hidden rounded-2xl px-3.5 py-2.5 text-xs font-medium border"></div>
 
-        <!-- Project Credentials -->
-        <div class="space-y-3">
-          <div>
-            <label for="sb-url" class="block text-xs font-semibold text-slateDeep mb-1">Project URL</label>
-            <input type="url" id="sb-url" placeholder="https://tu-proyecto.supabase.co"
-              class="w-full px-3.5 py-2 rounded-xl bg-white border border-cardBorder focus:border-goldAntique focus:outline-none font-mono text-xs sm:text-sm" />
-          </div>
-          <div>
-            <label for="sb-key" class="block text-xs font-semibold text-slateDeep mb-1">Anon / Publishable Key</label>
-            <input type="password" id="sb-key" placeholder="eyJhbGciOi... o sb_publishable_..."
-              class="w-full px-3.5 py-2 rounded-xl bg-white border border-cardBorder focus:border-goldAntique focus:outline-none font-mono text-xs sm:text-sm" />
-          </div>
-          <div class="flex items-center justify-between gap-2 pt-1">
-            <button type="button" onclick="clearSupabaseConfig()"
-              class="text-xs font-medium text-red-700 hover:underline cursor-pointer">
-              Borrar credenciales locales
-            </button>
-            <button type="button" onclick="saveSupabaseConfig()"
-              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slateDeep hover:bg-slateDeep/90 text-white transition cursor-pointer">
-              Guardar y conectar
-            </button>
-          </div>
-        </div>
+        <!-- Project Credentials (preconfiguradas en el código) -->
+        <input type="hidden" id="sb-url" />
+        <input type="hidden" id="sb-key" />
 
         <!-- Auth Session -->
-        <div class="border-t border-cardBorder pt-4 space-y-3">
+        <div class="space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="font-serif text-lg font-bold text-slateDeep">Sesión de usuario</h3>
             <span id="sb-session-badge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-parchmentDark text-inkMuted">
@@ -1272,7 +1252,34 @@ WITH CHECK (true);</pre>
       const userEmailEl = document.getElementById('sb-user-email');
 
       if (state.supabase.user) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        if (statusText) statusText.textContent = 'Sincronizado';
+        if (navLabel) navLabel.textContent = 'Sesión Supabase';
+        if (sessionBadge) {
+          sessionBadge.textContent = 'Conectado';
+          sessionBadge.className = 'text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        }
+        if (loginForm) loginForm.classList.add('hidden');
+        if (loggedBox) {
+          loggedBox.classList.remove('hidden');
+          loggedBox.classList.add('flex');
+        }
+        if (userEmailEl) userEmailEl.textContent = state.supabase.user.email || '';
         setSupabaseModalFeedback('', '');
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        if (statusText) statusText.textContent = 'Sin sesión';
+        if (navLabel) navLabel.textContent = 'Iniciar sesión';
+        if (sessionBadge) {
+          sessionBadge.textContent = 'Sin sesión';
+          sessionBadge.className = 'text-xs font-mono px-2.5 py-0.5 rounded-full bg-parchmentDark text-inkMuted';
+        }
+        if (loginForm) loginForm.classList.remove('hidden');
+        if (loggedBox) {
+          loggedBox.classList.add('hidden');
+          loggedBox.classList.remove('flex');
+        }
+        if (userEmailEl) userEmailEl.textContent = '';
       }
     }
 
