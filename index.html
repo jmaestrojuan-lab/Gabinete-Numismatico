@@ -563,33 +563,30 @@
               <input type="text" id="field-measure" placeholder="Ej. 27,57 mm."
                 class="w-full px-3 py-2 rounded-xl bg-parchment/60 border border-cardBorder font-mono text-sm focus:outline-none focus:border-bronze focus:bg-white" />
             </div>
-          </div>
-        </div>
 
-        <!-- Section 3: Iconografía y Leyendas -->
-        <div class="space-y-4">
-          <div class="flex items-center gap-2 border-b border-cardBorder pb-2">
-            <span class="w-6 h-6 rounded-full bg-bronze/15 text-bronze font-mono text-xs font-bold flex items-center justify-center">3</span>
-            <h3 class="font-serif text-lg font-bold text-slateDeep">Iconografía y Leyendas</h3>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slateDeep mb-1">Descripción del anverso</label>
-              <textarea id="field-obverse" rows="4" placeholder="Tipo iconográfico y leyenda epigráfica del anverso..."
-                class="w-full px-3 py-2 rounded-xl bg-parchment/60 border border-cardBorder text-sm leading-relaxed focus:outline-none focus:border-bronze focus:bg-white"></textarea>
+            <div class="sm:col-span-6">
+              <label class="block text-xs font-semibold text-slateDeep mb-1">Ubicación</label>
+              <input type="text" id="field-location" list="list-locations" placeholder="Ej. Bandeja 2 · Casilla 14, Álbum Romano..."
+                class="w-full px-3 py-2 rounded-xl bg-parchment/60 border border-cardBorder text-sm focus:outline-none focus:border-bronze focus:bg-white" />
+              <datalist id="list-locations"></datalist>
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-slateDeep mb-1">Descripción del reverso</label>
-              <textarea id="field-reverse" rows="4" placeholder="Tipo iconográfico, leyenda y marca de ceca en exergo..."
-                class="w-full px-3 py-2 rounded-xl bg-parchment/60 border border-cardBorder text-sm leading-relaxed focus:outline-none focus:border-bronze focus:bg-white"></textarea>
-            </div>
-
-            <div class="md:col-span-2">
-              <label class="block text-xs font-semibold text-slateDeep mb-1">Descripción complementaria</label>
-              <textarea id="field-complementary" rows="2" placeholder="Detalles de canto, pátina, estado de conservación o contexto histórico..."
-                class="w-full px-3 py-2 rounded-xl bg-parchment/60 border border-cardBorder text-sm leading-relaxed focus:outline-none focus:border-bronze focus:bg-white"></textarea>
+            <div class="sm:col-span-6">
+              <label class="block text-xs font-semibold text-slateDeep mb-1">Estado de Conservación</label>
+              <input type="text" id="field-condition" list="list-conditions" placeholder="Ej. MBC+, EBC-, BC, SC..."
+                class="w-full px-3 py-2 rounded-xl bg-parchment/60 border border-cardBorder text-sm focus:outline-none focus:border-bronze focus:bg-white" />
+              <datalist id="list-conditions">
+                <option value="SC (Sin Circular)">
+                <option value="EBC+ (Excelente Buena Conservación +)">
+                <option value="EBC (Excelente Buena Conservación)">
+                <option value="EBC-">
+                <option value="MBC+ (Muy Buena Conservación +)">
+                <option value="MBC (Muy Buena Conservación)">
+                <option value="MBC-">
+                <option value="BC+ (Buena Conservación +)">
+                <option value="BC (Buena Conservación)">
+                <option value="RC (Regular Conservación)">
+              </datalist>
             </div>
           </div>
         </div>
@@ -752,6 +749,8 @@
         material: 'Bronce',
         weight: '10,08 gr.',
         measure: '27,57 mm.',
+        location: 'Bandeja 1 · Casilla 01',
+        condition: 'MBC+',
         obverse: 'Cabeza radiada de Augusto a izquierda.\nDIVVS AVGVSTVS PATER',
         reverse: 'Altar con puerta doble con paneles; encima dos líneas horizontales.\nS - C en el campo; PROVIDENT en el exergo.',
         complementary: 'Acuñación conmemorativa en honor al Divino Augusto emitida durante el principado de Tiberio.',
@@ -773,6 +772,8 @@
         material: 'Bronce',
         weight: '4,85 gr.',
         measure: '21,80 mm.',
+        location: 'Bandeja 1 · Casilla 02',
+        condition: 'MBC',
         obverse: 'Busto con diadema de perlas, drapeado y con coraza a derecha.\nD N THEODOSIVS P F AVG',
         reverse: 'Emperador estante de frente, cabeza a derecha, portando lábaro en mano derecha y globo en la izquierda.\nGLORIA ROMANORVM; en exergo SMNB.',
         complementary: '',
@@ -794,6 +795,8 @@
         material: 'Bronce',
         weight: '1,52 gr.',
         measure: '15,10 mm.',
+        location: 'Bandeja 1 · Casilla 03',
+        condition: 'MBC+',
         obverse: 'Busto velado de Constantino I a derecha.\nDV CONSTANTINVS PT AVGG',
         reverse: 'Constantino conduciendo cuadriga al galope a derecha hacia la mano de Dios (Manus Dei) que desciende desde arriba.\nSin leyenda; en exergo SMANA.',
         complementary: 'Emisión póstuma de consagración acuñada por sus hijos tras su muerte en 337 d.C.',
@@ -815,6 +818,8 @@
         material: 'Bronce',
         weight: '16,40 gr.',
         measure: '28,20 mm.',
+        location: 'Bandeja 1 · Casilla 04',
+        condition: 'BC+',
         obverse: 'Cabeza laureada de Saturno a derecha; detrás marca de valor S.',
         reverse: 'Proa de galera a derecha; encima marca de valor S; debajo ROMA.',
         complementary: 'Sistema uncial / semiuncial republicano.',
@@ -836,6 +841,8 @@
         material: 'Vellón, martillo',
         weight: '4,12 gr.',
         measure: '23,40 mm.',
+        location: 'Bandeja 3 · Casilla 05',
+        condition: 'MBC',
         obverse: 'Busto del monarca a derecha.\nPHILIPPVS IIII D G',
         reverse: 'Escudo coronado con las armas reales entre marca de ceca T y valor XVI.\nHISPANIARVM REX 1661',
         complementary: 'Acuñación de vellón grueso realizada en la ceca extremeña de Trujillo.',
@@ -857,6 +864,8 @@
         material: 'Bronce',
         weight: '2,94 gr.',
         measure: '20,60 mm.',
+        location: 'Bandeja 1 · Casilla 06',
+        condition: 'EBC-',
         obverse: 'Busto radiado, drapeado y con coraza a derecha.\nIMP C C VAL DIOCLETIANVS P F AVG',
         reverse: 'Leyenda VOT / XX / KS en tres líneas dentro de corona de laurel.',
         complementary: 'Emitida tras la reforma monetaria de Diocleciano de ca. 294 d.C.',
@@ -878,6 +887,8 @@
         material: 'Vellón / Bronce plateado',
         weight: '2,78 gr.',
         measure: '19,90 mm.',
+        location: 'Bandeja 1 · Casilla 07',
+        condition: 'MBC+',
         obverse: 'Cabeza radiada de Galieno a derecha.\nGALLIENVS AVG',
         reverse: 'Pantera avanzando a izquierda.\nLIBERO P CONS AVG; en exergo B.',
         complementary: 'Pertenece a la célebre serie dedicada a las divinidades protectoras del emperador y sus animales sagrados.',
@@ -899,6 +910,8 @@
         material: 'Vellón, acuñado a martillo',
         weight: '1,38 gr.',
         measure: '19,40 mm.',
+        location: 'Bandeja 2 · Casilla 08',
+        condition: 'MBC',
         obverse: 'Cordero pascual (Agnus Dei) con nimbo y cruz estante a izquierda; debajo marca de ceca B.\n+ AGNVS DEI QVI TOLIS',
         reverse: 'Letra Y coronada con pequeños roeles.\n+ ENRICVS REX CASTELLE',
         complementary: '',
@@ -920,6 +933,8 @@
         material: 'Cobre, martillo',
         weight: '2,15 gr.',
         measure: '21,10 mm.',
+        location: 'Bandeja 3 · Casilla 09',
+        condition: 'MBC',
         obverse: 'Castillo de tres torres dentro de orla; a los lados marcas de ceca (cáliz) y ensayador.\n+ FERNANDVS ET ELISABET',
         reverse: 'León rampante coronado a izquierda.\n+ REX ET REGINA CAST LEGIO',
         complementary: 'Acuñación ordenada tras la reforma monetaria de 1497.',
@@ -941,6 +956,8 @@
         material: 'Bronce',
         weight: '13,90 gr.',
         measure: '28,50 mm.',
+        location: 'Bandeja 1 · Casilla 10',
+        condition: 'MBC-',
         obverse: 'Cabeza viril diademada a derecha; delante mano abierta.',
         reverse: 'Esfinge alada con casco y ápex avanzando a derecha; delante estrella; en exergo leyenda ibérica Ka-S-Ti-Lo.',
         complementary: 'Una de las cecas más importantes de la Oretania minera.',
@@ -962,6 +979,8 @@
         material: 'Plata, acuñado a martillo',
         weight: '2,89 gr.',
         measure: '24,10 mm.',
+        location: 'Bandeja 2 · Casilla 11',
+        condition: 'EBC-',
         obverse: 'Kalima en tres líneas horizontales en el campo central rodeada de leyenda marginal con la ceca Madinat al-Zahra y el año 358 H.',
         reverse: 'Leyenda califal en cuatro líneas citando al Imam al-Hakam al-Mustansir billah y debajo el nombre de Ya\'far.',
         complementary: 'Acuñación califal de gran pureza de plata.',
@@ -983,6 +1002,8 @@
         material: 'Vellón, martillo',
         weight: '0,92 gr.',
         measure: '17,80 mm.',
+        location: 'Bandeja 2 · Casilla 12',
+        condition: 'MBC',
         obverse: 'Busto coronado de perfil a izquierda.\n+ IACOBVS REX',
         reverse: 'Árbol florido con tres ramas coronado por cruz.\n+ VALENCIE',
         complementary: 'Primera moneda propia del Reino de Valencia tras la conquista cristiana.',
@@ -1124,6 +1145,8 @@
         material_tecnica: coin.material || null,
         peso: coin.weight || null,
         medida: coin.measure || null,
+        ubicacion: coin.location || null,
+        estado_conservacion: coin.condition || null,
         descripcion_anverso: coin.obverse || null,
         descripcion_reverso: coin.reverse || null,
         descripcion_complementaria: coin.complementary || null,
@@ -1147,6 +1170,8 @@
         material: row.material_tecnica || '',
         weight: row.peso || '',
         measure: row.medida || '',
+        location: row.ubicacion || '',
+        condition: row.estado_conservacion || '',
         obverse: row.descripcion_anverso || '',
         reverse: row.descripcion_reverso || '',
         complementary: row.descripcion_complementaria || '',
@@ -1487,6 +1512,8 @@
               material: getVal(row, 'Material y técnica', 'Material y tecnica', 'Material'),
               weight: getVal(row, 'Peso'),
               measure: getVal(row, 'Medida'),
+              location: getVal(row, 'Ubicación', 'Ubicacion'),
+              condition: getVal(row, 'Estado de Conservación', 'Estado de Conservacion', 'Conservación', 'Conservacion', 'Estado'),
               obverse: getVal(row, 'Descripción del anverso', 'Descripcion del anverso', 'Anverso'),
               reverse: getVal(row, 'Descripción del reverso', 'Descripcion del reverso', 'Reverso'),
               complementary: getVal(row, 'Descripción complementaria', 'Descripcion complementaria'),
@@ -1561,6 +1588,8 @@
         'Material y técnica',
         'Peso',
         'Medida',
+        'Ubicación',
+        'Estado de Conservación',
         'Descripción del anverso',
         'Descripción del reverso',
         'Descripción complementaria',
@@ -1584,6 +1613,8 @@
           c.material,
           c.weight,
           c.measure,
+          c.location,
+          c.condition,
           c.obverse,
           c.reverse,
           c.complementary,
@@ -1710,6 +1741,8 @@
             c.variant,
             c.mint,
             c.material,
+            c.location,
+            c.condition,
             c.obverse,
             c.reverse,
             c.complementary,
@@ -1750,7 +1783,7 @@
       const dates = [...new Set(coins.map(c => c.date).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
       const types = [...new Set(coins.map(c => c.type).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
       const materials = [...new Set(coins.map(c => c.material).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
-
+      const locations = [...new Set(coins.map(c => c.location).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
       const periodSelect = document.getElementById('filter-period');
       const currentPeriod = periodSelect.value;
       periodSelect.innerHTML = '<option value="">Todos los períodos</option>' +
@@ -1781,6 +1814,7 @@
       document.getElementById('list-periods').innerHTML = periods.map(v => `<option value="${escapeHTML(v)}">`).join('');
       document.getElementById('list-types').innerHTML = types.map(v => `<option value="${escapeHTML(v)}">`).join('');
       document.getElementById('list-materials').innerHTML = materials.map(v => `<option value="${escapeHTML(v)}">`).join('');
+      document.getElementById('list-locations').innerHTML = locations.map(v => `<option value="${escapeHTML(v)}">`).join('');
     }
 
     function updateStats(filteredCount) {
@@ -1957,10 +1991,17 @@
             </div>
 
             <div class="flex items-center gap-1.5 font-mono text-[11px] shrink-0">
+              ${coin.condition ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-bronze font-semibold border border-goldAntique/40">${escapeHTML(coin.condition)}</span>` : ''}
               ${coin.weight ? `<span class="px-2 py-0.5 rounded bg-parchment text-slateDeep border border-cardBorder">${escapeHTML(coin.weight)}</span>` : ''}
               ${coin.measure ? `<span class="px-2 py-0.5 rounded bg-parchment text-inkMuted border border-cardBorder">${escapeHTML(coin.measure)}</span>` : ''}
             </div>
           </div>
+          ${coin.location ? `
+            <div class="mt-2 pt-2 border-t border-cardBorder/50 flex items-center gap-1.5 text-[11px] text-inkMuted">
+              <span class="font-semibold text-slateDeep">Ubicación:</span>
+              <span class="truncate">${escapeHTML(coin.location)}</span>
+            </div>
+          ` : ''}
         </article>
       `;
     }
@@ -2149,7 +2190,7 @@
         </div>
 
         <!-- Classification & Metrology Grid -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-parchment/70 rounded-xl p-3 border border-cardBorder">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-inkMuted">Tipo / Valor</span>
             <span class="block text-sm font-semibold text-slateDeep mt-0.5">${escapeHTML(coin.type || '—')}</span>
@@ -2173,6 +2214,14 @@
           <div class="bg-parchment/70 rounded-xl p-3 border border-cardBorder">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-inkMuted">Medida</span>
             <span class="block font-mono text-sm font-semibold text-slateDeep mt-0.5">${escapeHTML(coin.measure || '—')}</span>
+          </div>
+          <div class="bg-parchment/70 rounded-xl p-3 border border-cardBorder">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-inkMuted">Ubicación</span>
+            <span class="block text-sm font-semibold text-slateDeep mt-0.5">${escapeHTML(coin.location || '—')}</span>
+          </div>
+          <div class="bg-parchment/70 rounded-xl p-3 border border-cardBorder">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-inkMuted">Conservación</span>
+            <span class="block text-sm font-semibold text-bronze mt-0.5">${escapeHTML(coin.condition || '—')}</span>
           </div>
         </div>
 
@@ -2262,6 +2311,8 @@
         document.getElementById('field-material').value = coin.material || '';
         document.getElementById('field-weight').value = coin.weight || '';
         document.getElementById('field-measure').value = coin.measure || '';
+        document.getElementById('field-location').value = coin.location || '';
+        document.getElementById('field-condition').value = coin.condition || '';
         document.getElementById('field-obverse').value = coin.obverse || '';
         document.getElementById('field-reverse').value = coin.reverse || '';
         document.getElementById('field-complementary').value = coin.complementary || '';
@@ -2305,6 +2356,8 @@
       document.getElementById('field-material').value = coin.material || '';
       document.getElementById('field-weight').value = coin.weight || '';
       document.getElementById('field-measure').value = coin.measure || '';
+      document.getElementById('field-location').value = coin.location || '';
+      document.getElementById('field-condition').value = coin.condition || '';
       document.getElementById('field-obverse').value = coin.obverse || '';
       document.getElementById('field-reverse').value = coin.reverse || '';
       document.getElementById('field-complementary').value = coin.complementary || '';
@@ -2331,6 +2384,8 @@
         material: document.getElementById('field-material').value.trim(),
         weight: document.getElementById('field-weight').value.trim(),
         measure: document.getElementById('field-measure').value.trim(),
+        location: document.getElementById('field-location').value.trim(),
+        condition: document.getElementById('field-condition').value.trim(),
         obverse: document.getElementById('field-obverse').value.trim(),
         reverse: document.getElementById('field-reverse').value.trim(),
         complementary: document.getElementById('field-complementary').value.trim(),
