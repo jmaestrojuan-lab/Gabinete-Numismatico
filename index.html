@@ -835,7 +835,6 @@
       };
 
       try {
-        // Actualizar lista local inmediatamente
         const idx = allCoins.findIndex(c => (existingId && c.id === existingId) || c.num_coleccion === numCol);
         const localRecord = normalizeCoinRecord({ ...payload, id: existingId || (idx >= 0 ? allCoins[idx].id : null) });
         if (idx >= 0) {
