@@ -784,6 +784,12 @@ WITH CHECK (true);</pre>
       BANNER_DISMISSED: 'gabinete_numismatico_banner_dismissed_v1'
     };
 
+    // Configuración preestablecida del proyecto Supabase para iniciar sesión directamente
+    const DEFAULT_SUPABASE_CONFIG = {
+      url: 'https://bhmpseoawxnmjwnirbak.supabase.co',
+      anonKey: 'sb_publishable_mU0jWjD3yJEu3hKvBvSgaQ_2NkkDEjm'
+    };
+
     const SAMPLE_COINS = [
       {
         id: 'coin-sample-001',
@@ -1295,14 +1301,15 @@ WITH CHECK (true);</pre>
 
     async function initSupabaseFromStorage() {
       try {
+        let cfg = null;
         const raw = localStorage.getItem(STORAGE_KEYS.SB_CONFIG);
-        if (!raw) {
-          updateSupabaseUI();
-          return;
+        if (raw) {
+          cfg = JSON.parse(raw);
         }
-        const cfg = JSON.parse(raw);
-        const cleanUrl = normalizeSupabaseUrl(cfg.url);
-        const cleanKey = String(cfg.anonKey || '').trim();
+
+        const cleanUrl = normalizeSupabaseUrl(cfg?.url || DEFAULT_SUPABASE_CONFIG.url);
+        const cleanKey = String(cfg?.anonKey || DEFAULT_SUPABASE_CONFIG.anonKey || '').trim();
+
         document.getElementById('sb-url').value = cleanUrl;
         document.getElementById('sb-key').value = cleanKey;
 
@@ -1327,6 +1334,20 @@ WITH CHECK (true);</pre>
       } catch (err) {
         console.warn('Error inicializando Supabase:', err);
         updateSupabaseUI();
+      }
+    }
+
+    function openSupabaseModal() {
+      const activeUrl = state.supabase.url || normalizeSupabaseUrl(DEFAULT_SUPABASE_CONFIG.url);
+      const activeKey = state.supabase.anonKey || String(DEFAULT_SUPABASE_CONFIG.anonKey || '').trim();
+      document.getElementById('sb-url').value = activeUrl;
+      document.getElementById('sb-key').value = activeKey;
+      updateSupabaseUI();
+      const modal = document.getElementById('supabase-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (!state.supabase.user) {
+        setTimeout(() => document.getElementById('sb-email')?.focus(), 50);
       }
     }
 
@@ -1392,14 +1413,18 @@ WITH CHECK (true);</pre>
 
     function clearSupabaseConfig() {
       localStorage.removeItem(STORAGE_KEYS.SB_CONFIG);
-      state.supabase.url = '';
-      state.supabase.anonKey = '';
-      state.supabase.client = null;
+      const defaultUrl = normalizeSupabaseUrl(DEFAULT_SUPABASE_CONFIG.url);
+      const defaultKey = String(DEFAULT_SUPABASE_CONFIG.anonKey || '').trim();
+      state.supabase.url = defaultUrl;
+      state.supabase.anonKey = defaultKey;
+      state.supabase.client = (defaultUrl && defaultKey && window.supabase?.createClient)
+        ? window.supabase.createClient(defaultUrl, defaultKey)
+        : null;
       state.supabase.user = null;
-      document.getElementById('sb-url').value = '';
-      document.getElementById('sb-key').value = '';
+      document.getElementById('sb-url').value = defaultUrl;
+      document.getElementById('sb-key').value = defaultKey;
       updateSupabaseUI();
-      showToast('Credenciales locales de Supabase eliminadas.', 'info');
+      showToast('Restaurada la configuración por defecto del proyecto.', 'info');
     }
 
     async function signInSupabase() {
