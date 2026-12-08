@@ -678,10 +678,16 @@
               <p class="text-inkMuted">Conectado como:</p>
               <p id="sb-user-email" class="font-semibold text-slateDeep font-mono mt-0.5"></p>
             </div>
-            <button type="button" onclick="signOutSupabase()"
-              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-red-50 text-red-700 border border-cardBorder transition cursor-pointer">
-              Cerrar sesión
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="fetchCoinsFromSupabase(false)"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-parchmentDark text-slateDeep border border-cardBorder transition cursor-pointer">
+                Sincronizar ahora
+              </button>
+              <button type="button" onclick="signOutSupabase()"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-red-50 text-red-700 border border-cardBorder transition cursor-pointer">
+                Cerrar sesión
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1301,14 +1307,21 @@ WITH CHECK (true);</pre>
           state.supabase.url = cleanUrl;
           state.supabase.anonKey = cleanKey;
           state.supabase.client = window.supabase.createClient(cleanUrl, cleanKey);
+          state.supabase.connected = true;
 
+          // Intenta recuperar sesión existente automáticamente y sincronizar al instante
           const { data } = await state.supabase.client.auth.getSession();
           state.supabase.user = data?.session?.user || null;
           updateSupabaseUI();
 
-          state.supabase.client.auth.onAuthStateChange((_event, session) => {
+          state.supabase.client.auth.onAuthStateChange(async (event, session) => {
+            const hadUser = Boolean(state.supabase.user);
             state.supabase.user = session?.user || null;
             updateSupabaseUI();
+
+            if (state.supabase.user && (!hadUser || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+              await fetchCoinsFromSupabase(true);
+            }
           });
 
           if (state.supabase.user) {
@@ -1469,7 +1482,28 @@ WITH CHECK (true);</pre>
     }
 
     async function fetchCoinsFromSupabase(silent = false) {
-      if (!state.supabase.client || !state.supabase.user) return;
+      if (!state.supabase.client) {
+        if (!silent) {
+          const msg = 'No se ha podido inicializar el cliente de Supabase. Revisa la conexión o recarga la página.';
+          setSupabaseModalFeedback(msg, 'error');
+          showToast(msg, 'error');
+        }
+        return;
+      }
+
+      if (!state.supabase.user) {
+        if (!silent) {
+          const msg = 'Debes iniciar sesión con tu correo y contraseña para sincronizar con Supabase.';
+          setSupabaseModalFeedback(msg, 'warning');
+          showToast(msg, 'warning');
+        }
+        return;
+      }
+
+      if (!silent) {
+        setSupabaseModalFeedback('Sincronizando registros con Supabase...', 'info');
+      }
+
       try {
         const { data, error } = await state.supabase.client
           .from('monedas_historicas')
@@ -1483,14 +1517,20 @@ WITH CHECK (true);</pre>
           saveCoinsToLocalStorage();
           populateFilterOptions();
           renderAll();
+          setSupabaseModalFeedback(`Sincronizadas ${data.length} monedas desde Supabase.`, 'success');
           if (!silent) {
             showToast(`Sincronizadas ${data.length} monedas desde Supabase.`, 'success');
           }
-        } else if (!silent) {
-          showToast('Conectado a Supabase: la tabla monedas_historicas está vacía.', 'info');
+        } else {
+          setSupabaseModalFeedback('Conectado a Supabase: la tabla monedas_historicas está vacía (0 filas).', 'info');
+          if (!silent) {
+            showToast('Conectado a Supabase: la tabla monedas_historicas está vacía.', 'info');
+          }
         }
       } catch (err) {
-        showToast(`Error al cargar desde Supabase: ${getFriendlySupabaseError(err)}`, 'error');
+        const msg = `Error al sincronizar desde Supabase: ${getFriendlySupabaseError(err)}`;
+        setSupabaseModalFeedback(msg, 'error');
+        showToast(msg, 'error');
       }
     }
 
