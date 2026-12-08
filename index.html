@@ -1073,15 +1073,36 @@
 
     function parseMarcaTemporalToDate(tsStr) {
       if (!tsStr) return null;
+      const clean = String(tsStr).trim();
       // Supports DD/MM/YYYY HH:mm:ss or YYYY-MM-DD
-      const dmy = tsStr.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      const dmy = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (dmy) {
-        const day = dmy[1].padStart(2, '0');
-        const month = dmy[2].padStart(2, '0');
-        return `${dmy[3]}-${month}-${day}`;
+        const day = parseInt(dmy[1], 10);
+        const month = parseInt(dmy[2], 10);
+        const year = parseInt(dmy[3], 10);
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        }
+        return null;
       }
-      const iso = tsStr.trim().match(/^(\d{4}-\d{2}-\d{2})/);
-      return iso ? iso[1] : null;
+      const iso = clean.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) {
+        const month = parseInt(iso[2], 10);
+        const day = parseInt(iso[3], 10);
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return `${iso[1]}-${iso[2]}-${iso[3]}`;
+        }
+      }
+      return null;
+    }
+
+    function getFriendlySupabaseError(err) {
+      if (!err) return 'Error desconocido';
+      const parts = [err.message || String(err)];
+      if (err.code) parts.push(`[Código: ${err.code}]`);
+      if (err.details) parts.push(err.details);
+      if (err.hint) parts.push(`Sugerencia: ${err.hint}`);
+      return parts.join(' — ');
     }
 
     function coinToDbRow(coin) {
@@ -1155,7 +1176,7 @@
         return true;
       } catch (err) {
         console.error('Error fetching from monedas_historicas:', err);
-        showToast('Error al cargar desde Supabase: ' + (err.message || err), 'error');
+        showToast('Error al cargar desde Supabase: ' + getFriendlySupabaseError(err), 'error');
         return false;
       }
     }
@@ -1258,10 +1279,12 @@
 
     document.getElementById('supabase-config-form').addEventListener('submit', async function (e) {
       e.preventDefault();
-      const url = document.getElementById('sb-project-url').value.trim().replace(/\/+$/, '');
+      let url = document.getElementById('sb-project-url').value.trim();
+      url = url.replace(/\/rest\/v1\/?.*$/i, '').replace(/\/auth\/v1\/?.*$/i, '').replace(/\/+$/, '');
       const anonKey = document.getElementById('sb-anon-key').value.trim();
       if (!url || !anonKey) return;
 
+      document.getElementById('sb-project-url').value = url;
       localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, anonKey }));
       await initSupabaseConnection();
       showToast('Configuración de Supabase guardada.');
@@ -1489,7 +1512,7 @@
               return;
             } catch (err) {
               console.error('Error upserting CSV to Supabase:', err);
-              showToast('Error al subir CSV a Supabase: ' + (err.message || err), 'error');
+              showToast('Error al subir CSV a Supabase: ' + getFriendlySupabaseError(err), 'error');
               return;
             }
           }
@@ -2061,7 +2084,7 @@
                 return;
               } catch (err) {
                 console.error('Delete error:', err);
-                showToast('Error al eliminar en Supabase: ' + (err.message || err), 'error');
+                showToast('Error al eliminar en Supabase: ' + getFriendlySupabaseError(err), 'error');
                 return;
               }
             }
@@ -2314,7 +2337,7 @@
           return;
         } catch (err) {
           console.error('Save error in Supabase:', err);
-          showToast('Error al guardar en Supabase: ' + (err.message || err), 'error');
+          showToast('Error al guardar en Supabase: ' + getFriendlySupabaseError(err), 'error');
           return;
         }
       }
