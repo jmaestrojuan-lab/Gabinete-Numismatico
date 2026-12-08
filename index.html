@@ -299,16 +299,20 @@
         </div>
 
         <!-- Filters -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:flex items-center gap-2.5">
-          <select id="filter-context" class="px-3 py-2.5 rounded-xl bg-parchment/70 border border-cardBorder text-xs sm:text-sm text-ink focus:outline-none focus:border-bronze cursor-pointer">
-            <option value="">Todos los contextos</option>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:flex flex-wrap items-center gap-2.5">
+          <select id="filter-period" class="px-3 py-2.5 rounded-xl bg-parchment/70 border border-cardBorder text-xs sm:text-sm text-ink focus:outline-none focus:border-bronze cursor-pointer max-w-[200px]">
+            <option value="">Todos los períodos</option>
           </select>
 
-          <select id="filter-material" class="px-3 py-2.5 rounded-xl bg-parchment/70 border border-cardBorder text-xs sm:text-sm text-ink focus:outline-none focus:border-bronze cursor-pointer">
-            <option value="">Todos los metales</option>
+          <select id="filter-date" class="px-3 py-2.5 rounded-xl bg-parchment/70 border border-cardBorder text-xs sm:text-sm text-ink focus:outline-none focus:border-bronze cursor-pointer max-w-[180px]">
+            <option value="">Todas las fechas</option>
           </select>
 
-          <select id="filter-mint" class="px-3 py-2.5 rounded-xl bg-parchment/70 border border-cardBorder text-xs sm:text-sm text-ink focus:outline-none focus:border-bronze cursor-pointer">
+          <select id="filter-type" class="px-3 py-2.5 rounded-xl bg-parchment/70 border border-cardBorder text-xs sm:text-sm text-ink focus:outline-none focus:border-bronze cursor-pointer max-w-[180px]">
+            <option value="">Todos los tipos/valores</option>
+          </select>
+
+          <select id="filter-mint" class="px-3 py-2.5 rounded-xl bg-parchment/70 border border-cardBorder text-xs sm:text-sm text-ink focus:outline-none focus:border-bronze cursor-pointer max-w-[180px]">
             <option value="">Todas las cecas</option>
           </select>
 
@@ -1678,17 +1682,22 @@
     // =========================================================================
     // 6. FILTERING, SORTING & STATS COMPUTATION
     // =========================================================================
+    let activeQuickMetal = '';
+
     function getFilteredAndSortedCoins() {
       const query = document.getElementById('search-input').value.trim().toLowerCase();
-      const ctxFilter = document.getElementById('filter-context').value;
-      const matFilter = document.getElementById('filter-material').value;
+      const periodFilter = document.getElementById('filter-period').value;
+      const dateFilter = document.getElementById('filter-date').value;
+      const typeFilter = document.getElementById('filter-type').value;
       const mintFilter = document.getElementById('filter-mint').value;
       const sortBy = document.getElementById('sort-select').value;
 
       let filtered = coins.filter(c => {
-        if (ctxFilter && c.country !== ctxFilter) return false;
-        if (matFilter && !(c.material || '').toLowerCase().includes(matFilter.toLowerCase())) return false;
+        if (periodFilter && c.period !== periodFilter) return false;
+        if (dateFilter && c.date !== dateFilter) return false;
+        if (typeFilter && c.type !== typeFilter) return false;
         if (mintFilter && c.mint !== mintFilter) return false;
+        if (activeQuickMetal && !(c.material || '').toLowerCase().includes(activeQuickMetal.toLowerCase())) return false;
 
         if (query) {
           const haystack = [
@@ -1738,27 +1747,33 @@
       const contexts = [...new Set(coins.map(c => c.country).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
       const mints = [...new Set(coins.map(c => c.mint).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
       const periods = [...new Set(coins.map(c => c.period).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+      const dates = [...new Set(coins.map(c => c.date).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
       const types = [...new Set(coins.map(c => c.type).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
       const materials = [...new Set(coins.map(c => c.material).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 
-      const ctxSelect = document.getElementById('filter-context');
-      const currentCtx = ctxSelect.value;
-      ctxSelect.innerHTML = '<option value="">Todos los contextos</option>' +
-        contexts.map(ctx => `<option value="${escapeHTML(ctx)}">${escapeHTML(ctx)}</option>`).join('');
-      ctxSelect.value = contexts.includes(currentCtx) ? currentCtx : '';
+      const periodSelect = document.getElementById('filter-period');
+      const currentPeriod = periodSelect.value;
+      periodSelect.innerHTML = '<option value="">Todos los períodos</option>' +
+        periods.map(p => `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`).join('');
+      periodSelect.value = periods.includes(currentPeriod) ? currentPeriod : '';
+
+      const dateSelect = document.getElementById('filter-date');
+      const currentDate = dateSelect.value;
+      dateSelect.innerHTML = '<option value="">Todas las fechas</option>' +
+        dates.map(d => `<option value="${escapeHTML(d)}">${escapeHTML(d)}</option>`).join('');
+      dateSelect.value = dates.includes(currentDate) ? currentDate : '';
+
+      const typeSelect = document.getElementById('filter-type');
+      const currentType = typeSelect.value;
+      typeSelect.innerHTML = '<option value="">Todos los tipos/valores</option>' +
+        types.map(t => `<option value="${escapeHTML(t)}">${escapeHTML(t)}</option>`).join('');
+      typeSelect.value = types.includes(currentType) ? currentType : '';
 
       const mintSelect = document.getElementById('filter-mint');
       const currentMint = mintSelect.value;
       mintSelect.innerHTML = '<option value="">Todas las cecas</option>' +
         mints.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(m)}</option>`).join('');
       mintSelect.value = mints.includes(currentMint) ? currentMint : '';
-
-      const matSelect = document.getElementById('filter-material');
-      const currentMat = matSelect.value;
-      const baseMetals = ['Bronce', 'Plata', 'Vellón', 'Cobre', 'Oro'];
-      matSelect.innerHTML = '<option value="">Todos los metales</option>' +
-        baseMetals.map(m => `<option value="${m}">${m}</option>`).join('');
-      matSelect.value = currentMat;
 
       // Update datalists for smart autocomplete in Create/Edit form
       document.getElementById('list-countries').innerHTML = contexts.map(v => `<option value="${escapeHTML(v)}">`).join('');
@@ -1823,8 +1838,7 @@
     }
 
     function quickFilterMetal(metalName) {
-      const matSelect = document.getElementById('filter-material');
-      matSelect.value = matSelect.value === metalName ? '' : metalName;
+      activeQuickMetal = activeQuickMetal === metalName ? '' : metalName;
       renderCoins();
     }
 
@@ -2000,14 +2014,15 @@
 
     function updateActiveFiltersBar(count) {
       const query = document.getElementById('search-input').value.trim();
-      const ctx = document.getElementById('filter-context').value;
-      const mat = document.getElementById('filter-material').value;
+      const period = document.getElementById('filter-period').value;
+      const date = document.getElementById('filter-date').value;
+      const type = document.getElementById('filter-type').value;
       const mint = document.getElementById('filter-mint').value;
 
       const clearSearchBtn = document.getElementById('clear-search-btn');
       clearSearchBtn.classList.toggle('hidden', !query);
 
-      const hasFilters = Boolean(query || ctx || mat || mint);
+      const hasFilters = Boolean(query || period || date || type || mint || activeQuickMetal);
       document.getElementById('reset-filters-btn').classList.toggle('hidden', !hasFilters);
 
       const bar = document.getElementById('active-filters-bar');
@@ -2018,15 +2033,27 @@
 
       const chips = [];
       if (query) chips.push(`<span class="px-2 py-0.5 rounded-md bg-parchment border border-cardBorder text-slateDeep">Texto: "${escapeHTML(query)}"</span>`);
-      if (ctx) chips.push(`<span class="px-2 py-0.5 rounded-md bg-parchment border border-cardBorder text-slateDeep">Contexto: ${escapeHTML(ctx)}</span>`);
-      if (mat) chips.push(`<span class="px-2 py-0.5 rounded-md bg-parchment border border-cardBorder text-slateDeep">Metal: ${escapeHTML(mat)}</span>`);
+      if (period) chips.push(`<span class="px-2 py-0.5 rounded-md bg-parchment border border-cardBorder text-slateDeep">Período: ${escapeHTML(period)}</span>`);
+      if (date) chips.push(`<span class="px-2 py-0.5 rounded-md bg-parchment border border-cardBorder text-slateDeep">Fecha: ${escapeHTML(date)}</span>`);
+      if (type) chips.push(`<span class="px-2 py-0.5 rounded-md bg-parchment border border-cardBorder text-slateDeep">Tipo/Valor: ${escapeHTML(type)}</span>`);
       if (mint) chips.push(`<span class="px-2 py-0.5 rounded-md bg-parchment border border-cardBorder text-slateDeep">Ceca: ${escapeHTML(mint)}</span>`);
+      if (activeQuickMetal) chips.push(`<span class="px-2 py-0.5 rounded-md bg-parchment border border-cardBorder text-slateDeep">Metal: ${escapeHTML(activeQuickMetal)}</span>`);
 
       bar.innerHTML = `<span class="mr-1"><strong>${count}</strong> resultados:</span>` + chips.join('');
     }
 
     function clearSearch() {
       document.getElementById('search-input').value = '';
+      renderCoins();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-period').value = '';
+      document.getElementById('filter-date').value = '';
+      document.getElementById('filter-type').value = '';
+      document.getElementById('filter-mint').value = '';
+      activeQuickMetal = '';
       renderCoins();
     }
 
@@ -2438,8 +2465,9 @@
 
     // Event listeners for search & filter inputs
     document.getElementById('search-input').addEventListener('input', renderCoins);
-    document.getElementById('filter-context').addEventListener('change', renderCoins);
-    document.getElementById('filter-material').addEventListener('change', renderCoins);
+    document.getElementById('filter-period').addEventListener('change', renderCoins);
+    document.getElementById('filter-date').addEventListener('change', renderCoins);
+    document.getElementById('filter-type').addEventListener('change', renderCoins);
     document.getElementById('filter-mint').addEventListener('change', renderCoins);
     document.getElementById('sort-select').addEventListener('change', renderCoins);
 
