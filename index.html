@@ -76,7 +76,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 1.6mm 2mm;
+      padding: 1.4mm 1.8mm;
       overflow: hidden;
       color: #111827;
       break-inside: avoid;
@@ -95,7 +95,7 @@
       position: relative;
       z-index: 2;
       overflow: hidden;
-      line-height: 1.15;
+      line-height: 1.12;
     }
 
     @media print {
@@ -343,7 +343,7 @@
       <div class="px-6 py-4 border-b border-[#E5DEC9] bg-[#FFFDF9] flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-serif-display text-2xl font-bold text-[#182126]">Gestor de Etiquetas · Cartones 50 × 50 mm</h2>
-          <p class="text-xs text-[#5C666C]">Ventana central de 20 a 30 mm · Impresión a escala real (3 × 5 cartones por hoja A4)</p>
+          <p class="text-xs text-[#5C666C]">Hueco central de 15 a 40 mm · Impresión a escala real (3 × 5 cartones por hoja A4)</p>
         </div>
 
         <div class="flex items-center gap-2">
@@ -377,22 +377,29 @@
 
           <!-- 2. Geometría del cartón -->
           <div class="space-y-2.5 pt-3 border-t border-[#EFE8D6]">
-            <span class="block text-xs font-bold uppercase tracking-wider text-[#8C6226]">2. Ventana central (20–30 mm)</span>
+            <span class="block text-xs font-bold uppercase tracking-wider text-[#8C6226]">2. Hueco central (15–40 mm)</span>
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Diámetro ventana</label>
+                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Diámetro hueco</label>
                 <select id="lbl-window-mm" onchange="renderLabelsPreview()" class="input-warm w-full px-2.5 py-1.5 rounded-lg text-xs">
-                  <option value="20">20 mm (margen 15 mm)</option>
-                  <option value="22.5">22,5 mm (margen 13,7 mm)</option>
-                  <option value="25" selected>25 mm (margen 12,5 mm)</option>
-                  <option value="27.5">27,5 mm (margen 11,2 mm)</option>
-                  <option value="30">30 mm (margen 10 mm)</option>
+                  <option value="15">15 mm</option>
+                  <option value="17.5">17,5 mm</option>
+                  <option value="20">20 mm</option>
+                  <option value="22.5">22,5 mm</option>
+                  <option value="25" selected>25 mm</option>
+                  <option value="27.5">27,5 mm</option>
+                  <option value="30">30 mm</option>
+                  <option value="32.5">32,5 mm</option>
+                  <option value="35">35 mm</option>
+                  <option value="37.5">37,5 mm</option>
+                  <option value="39.5">39,5 mm</option>
+                  <option value="40">40 mm</option>
                 </select>
               </div>
               <div class="flex flex-col justify-end gap-1.5 pb-1">
                 <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
                   <input type="checkbox" id="lbl-show-circle" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
-                  <span>Mostrar guía ventana</span>
+                  <span>Mostrar guía hueco</span>
                 </label>
                 <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
                   <input type="checkbox" id="lbl-show-cutborder" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
@@ -416,7 +423,7 @@
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Tamaño base (<span id="lbl-size-val">7</span> pt)</label>
-                <input id="lbl-font-size" type="range" min="5.5" max="9.5" step="0.5" value="7" oninput="document.getElementById('lbl-size-val').textContent=this.value; renderLabelsPreview()" class="w-full accent-[#8C6226]" />
+                <input id="lbl-font-size" type="range" min="5" max="9.5" step="0.5" value="7" oninput="document.getElementById('lbl-size-val').textContent=this.value; renderLabelsPreview()" class="w-full accent-[#8C6226]" />
               </div>
             </div>
 
@@ -446,17 +453,15 @@
             <span class="block text-xs font-bold uppercase tracking-wider text-[#8C6226]">4. Campos a mostrar</span>
             <div class="grid grid-cols-2 gap-1.5 text-xs text-[#3B4347]">
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="num_coleccion" checked onchange="renderLabelsPreview()"> # Colección</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="pais_contexto" checked onchange="renderLabelsPreview()"> País / Contexto</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="identificacion" checked onchange="renderLabelsPreview()"> Identificación</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="periodo" checked onchange="renderLabelsPreview()"> Período</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="fecha" checked onchange="renderLabelsPreview()"> Fecha</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="tipo_valor" checked onchange="renderLabelsPreview()"> Tipo / Valor</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="variante" checked onchange="renderLabelsPreview()"> Variante</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="ceca" checked onchange="renderLabelsPreview()"> Ceca</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="material_tecnica" checked onchange="renderLabelsPreview()"> Material</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="metrologia" checked onchange="renderLabelsPreview()"> Peso / Medida</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="estado_conservacion" checked onchange="renderLabelsPreview()"> Conservación</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="leyenda_anverso" checked onchange="renderLabelsPreview()"> Leyenda anverso</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="leyenda_reverso" checked onchange="renderLabelsPreview()"> Leyenda reverso</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="referencias" checked onchange="renderLabelsPreview()"> Referencias</label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="ubicacion" onchange="renderLabelsPreview()"> Ubicación</label>
             </div>
           </div>
         </aside>
@@ -1238,7 +1243,7 @@
     }
 
     // =========================================================================
-    // GESTOR DE ETIQUETAS 50x50 MM (VENTANA 20-30 MM)
+    // GESTOR DE ETIQUETAS 50x50 MM (HUECO 15-40 MM)
     // =========================================================================
     function toggleLabelSelection(numCol, event) {
       if (event) event.stopPropagation();
@@ -1378,59 +1383,49 @@
       const boldTitle = document.getElementById('lbl-bold-title').checked;
       const uppercaseTop = document.getElementById('lbl-uppercase-top').checked;
 
-      // Altura libre arriba y abajo de la ventana circular centrada en 50 mm
-      const freeBandMm = Math.max(8, (50 - windowMm) / 2 - 1.4);
+      // Altura libre arriba y abajo del hueco circular centrado en 50 mm
+      const freeBandMm = Math.max(4.2, (50 - windowMm) / 2 - 1.2);
 
       const activeFields = new Set(
         [...document.querySelectorAll('.lbl-field-chk:checked')].map(el => el.value)
       );
 
       grid.innerHTML = coinsToPrint.map(c => {
-        // ZONA SUPERIOR: # Colección, País/Contexto, Identificación, Período/Fecha
+        // ZONA SUPERIOR: # Colección, Identificación, Período, Fecha
         const topLines = [];
-        const headerParts = [];
-        if (activeFields.has('num_coleccion')) headerParts.push(`#${formatNum(c.num_coleccion)}`);
-        if (activeFields.has('pais_contexto') && c.pais_contexto) headerParts.push(c.pais_contexto);
-        if (headerParts.length) {
-          topLines.push(`<div style="font-size:${(fontSizePt * 0.92).toFixed(1)}pt; opacity:0.85; ${uppercaseTop ? 'text-transform:uppercase;' : ''} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(headerParts.join(' · '))}</div>`);
-        }
-
-        if (activeFields.has('identificacion') && c.identificacion) {
-          topLines.push(`<div style="font-size:${(fontSizePt * 1.08).toFixed(1)}pt; font-weight:${boldTitle ? '700' : '500'}; ${uppercaseTop ? 'text-transform:uppercase;' : ''} display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(c.identificacion)}</div>`);
+        const topHeaderParts = [];
+        if (activeFields.has('num_coleccion')) topHeaderParts.push(`#${formatNum(c.num_coleccion)}`);
+        if (activeFields.has('identificacion') && c.identificacion) topHeaderParts.push(c.identificacion);
+        if (topHeaderParts.length) {
+          topLines.push(`<div style="font-size:${(fontSizePt * 1.02).toFixed(1)}pt; font-weight:${boldTitle ? '700' : '500'}; ${uppercaseTop ? 'text-transform:uppercase;' : ''} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(topHeaderParts.join(' · '))}</div>`);
         }
 
         const periodDateParts = [];
         if (activeFields.has('periodo') && c.periodo) periodDateParts.push(c.periodo);
         if (activeFields.has('fecha') && c.fecha) periodDateParts.push(c.fecha);
         if (periodDateParts.length) {
-          topLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(periodDateParts.join(' · '))}</div>`);
+          topLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; ${uppercaseTop ? 'text-transform:uppercase;' : ''} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(periodDateParts.join(' · '))}</div>`);
         }
 
-        // ZONA INFERIOR: Valor/Ceca, Material/Metrología, Conservación/Refs/Ubicación
+        // ZONA INFERIOR: Tipo/Valor, Variante, Ceca, Leyenda anverso, Leyenda reverso, Referencias
         const bottomLines = [];
-        const valMintParts = [];
-        if (activeFields.has('tipo_valor') && c.tipo_valor) valMintParts.push(c.tipo_valor);
-        if (activeFields.has('ceca') && c.ceca) valMintParts.push(`Ceca: ${c.ceca}`);
-        if (valMintParts.length) {
-          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.94).toFixed(1)}pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(valMintParts.join(' · '))}</div>`);
+        const valVarMintParts = [];
+        if (activeFields.has('tipo_valor') && c.tipo_valor) valVarMintParts.push(c.tipo_valor);
+        if (activeFields.has('variante') && c.variante) valVarMintParts.push(c.variante);
+        if (activeFields.has('ceca') && c.ceca) valVarMintParts.push(`Ceca: ${c.ceca}`);
+        if (valVarMintParts.length) {
+          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(valVarMintParts.join(' · '))}</div>`);
         }
 
-        const techParts = [];
-        if (activeFields.has('material_tecnica') && c.material_tecnica) techParts.push(c.material_tecnica);
-        if (activeFields.has('metrologia')) {
-          const m = [c.peso, c.medida].filter(Boolean).join(' / ');
-          if (m) techParts.push(m);
-        }
-        if (techParts.length) {
-          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(techParts.join(' · '))}</div>`);
+        const legendsParts = [];
+        if (activeFields.has('leyenda_anverso') && c.leyenda_anverso) legendsParts.push(`A/ ${c.leyenda_anverso}`);
+        if (activeFields.has('leyenda_reverso') && c.leyenda_reverso) legendsParts.push(`R/ ${c.leyenda_reverso}`);
+        if (legendsParts.length) {
+          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.84).toFixed(1)}pt; font-family:'JetBrains Mono', monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legendsParts.join(' · '))}</div>`);
         }
 
-        const refParts = [];
-        if (activeFields.has('estado_conservacion') && c.estado_conservacion) refParts.push(c.estado_conservacion);
-        if (activeFields.has('referencias') && c.referencias) refParts.push(c.referencias);
-        if (activeFields.has('ubicacion') && c.ubicacion) refParts.push(`[${c.ubicacion}]`);
-        if (refParts.length) {
-          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.86).toFixed(1)}pt; opacity:0.88; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(refParts.join(' · '))}</div>`);
+        if (activeFields.has('referencias') && c.referencias) {
+          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.84).toFixed(1)}pt; opacity:0.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.referencias)}</div>`);
         }
 
         return `
