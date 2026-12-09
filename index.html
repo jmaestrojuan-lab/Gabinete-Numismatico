@@ -65,10 +65,9 @@
       border-radius: 9999px;
     }
 
-    /* Estilos físicos de los cartones 50x50 mm */
-    .holder-50x50 {
+    /* Etiqueta estándar de 50 mm de ancho (bloques superior e inferior sin círculo interior) */
+    .holder-50mm {
       width: 50mm;
-      height: 50mm;
       box-sizing: border-box;
       background: #FFFFFF;
       border: 0.25mm dashed #9CA3AF;
@@ -77,31 +76,24 @@
       flex-direction: column;
       justify-content: space-between;
       padding: 1.2mm 1.6mm;
-      overflow: hidden;
       color: #111827;
       break-inside: avoid;
       page-break-inside: avoid;
-    }
-    .holder-window-guide {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      border-radius: 9999px;
-      border: 0.25mm dashed #CBD5E1;
-      pointer-events: none;
-      z-index: 1;
     }
     .holder-zone {
       position: relative;
       z-index: 2;
       line-height: 1.15;
     }
+    .holder-divider {
+      border-top: 0.2mm dotted #D1D5DB;
+      margin: 0.8mm 0;
+    }
 
     @media print {
       @page {
         size: A4 portrait;
-        margin: 10mm;
+        margin: 8mm;
       }
       body {
         background: #FFFFFF !important;
@@ -175,7 +167,7 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
           </svg>
-          <span>Etiquetas 50×50</span>
+          <span>Etiquetas 50 mm</span>
           <span id="selected-labels-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-[#8C6226] text-white text-[11px]">0</span>
         </button>
 
@@ -344,13 +336,13 @@
     </section>
   </main>
 
-  <!-- MODAL: Gestor de Etiquetas para Cartones 50x50 mm -->
+  <!-- MODAL: Gestor de Etiquetas Estándar (50 mm de ancho) -->
   <div id="labels-modal" class="fixed inset-0 z-40 hidden bg-[#182126]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
     <div class="bg-[#FAF7F0] border border-[#DCD3BC] rounded-2xl max-w-6xl w-full max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-6 py-4 border-b border-[#E5DEC9] bg-[#FFFDF9] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-serif-display text-2xl font-bold text-[#182126]">Gestor de Etiquetas · Cartones 50 × 50 mm</h2>
-          <p class="text-xs text-[#5C666C]">Hueco central de 15 a 40 mm · Impresión a escala real (3 × 5 cartones por hoja A4)</p>
+          <h2 class="font-serif-display text-2xl font-bold text-[#182126]">Gestor de Etiquetas · Formato 50 mm de ancho</h2>
+          <p class="text-xs text-[#5C666C]">Bloques superior e inferior optimizados sin recorte circular · 3 columnas por hoja A4</p>
         </div>
 
         <div class="flex items-center gap-2">
@@ -382,25 +374,19 @@
             <div id="labels-coin-checklist" class="max-h-36 overflow-y-auto custom-scrollbar border border-[#E5DEC9] rounded-xl p-2 bg-[#FAF7F0] space-y-1 text-xs"></div>
           </div>
 
-          <!-- 2. Geometría del cartón -->
+          <!-- 2. Aprovechamiento del bloque y distribución -->
           <div class="space-y-2.5 pt-3 border-t border-[#EFE8D6]">
-            <span class="block text-xs font-bold uppercase tracking-wider text-[#8C6226]">2. Hueco central (15–40 mm)</span>
+            <span class="block text-xs font-bold uppercase tracking-wider text-[#8C6226]">2. Modelo / Aprovechamiento de altura</span>
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Diámetro hueco</label>
-                <select id="lbl-window-mm" onchange="renderLabelsPreview()" class="input-warm w-full px-2.5 py-1.5 rounded-lg text-xs">
-                  <option value="15">15 mm</option>
-                  <option value="17.5">17,5 mm</option>
-                  <option value="20">20 mm</option>
-                  <option value="22.5">22,5 mm</option>
-                  <option value="25" selected>25 mm</option>
-                  <option value="27.5">27,5 mm</option>
-                  <option value="30">30 mm</option>
-                  <option value="32.5">32,5 mm</option>
-                  <option value="35">35 mm</option>
-                  <option value="37.5">37,5 mm</option>
-                  <option value="39.5">39,5 mm</option>
-                  <option value="40">40 mm</option>
+                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Alto de bloque (modelo)</label>
+                <select id="lbl-height-mm" onchange="renderLabelsPreview()" class="input-warm w-full px-2.5 py-1.5 rounded-lg text-xs">
+                  <option value="auto" selected>Compacto automático (máx. ahorro)</option>
+                  <option value="22">22 mm (cartón hueco ~30–40 mm)</option>
+                  <option value="26">26 mm (cartón hueco ~25–30 mm)</option>
+                  <option value="30">30 mm (cartón hueco ~20–25 mm)</option>
+                  <option value="34">34 mm (cartón hueco ~15–20 mm)</option>
+                  <option value="50">50 mm (tira completa 50×50 mm)</option>
                 </select>
               </div>
               <div>
@@ -414,12 +400,12 @@
             </div>
             <div class="flex flex-wrap gap-3 pt-0.5">
               <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
-                <input type="checkbox" id="lbl-show-circle" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
-                <span>Mostrar guía hueco</span>
+                <input type="checkbox" id="lbl-show-divider" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
+                <span>Separador sup./inf.</span>
               </label>
               <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
                 <input type="checkbox" id="lbl-show-cutborder" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
-                <span>Borde corte 50×50</span>
+                <span>Línea guía de corte</span>
               </label>
             </div>
           </div>
@@ -438,7 +424,7 @@
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Tamaño base (<span id="lbl-size-val">7.5</span> pt)</label>
-                <input id="lbl-font-size" type="range" min="6" max="9.5" step="0.5" value="7.5" oninput="document.getElementById('lbl-size-val').textContent=this.value; renderLabelsPreview()" class="w-full accent-[#8C6226]" />
+                <input id="lbl-font-size" type="range" min="6" max="10" step="0.5" value="7.5" oninput="document.getElementById('lbl-size-val').textContent=this.value; renderLabelsPreview()" class="w-full accent-[#8C6226]" />
               </div>
             </div>
 
@@ -484,9 +470,9 @@
         <!-- Vista previa imprimible A4 -->
         <div id="print-sheet-area" class="lg:col-span-8 p-5 overflow-y-auto custom-scrollbar bg-[#EDE6D6]/70 flex flex-col items-center">
           <div class="mb-3 text-[11px] text-[#5C666C] text-center print:hidden">
-            Consejo de impresión: en la ventana de impresión selecciona <strong>Escala: 100%</strong> (sin ajustar a página) para respetar exactamente los <strong>50 × 50 mm</strong>.
+            Consejo de impresión: selecciona <strong>Escala: 100%</strong> para que el ancho sea exactamente de <strong>50 mm</strong>.
           </div>
-          <div id="labels-preview-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 bg-white p-4 rounded-xl shadow-sm border border-[#DCD3BC]"></div>
+          <div id="labels-preview-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 bg-white p-4 rounded-xl shadow-sm border border-[#DCD3BC]"></div>
         </div>
       </div>
     </div>
@@ -692,7 +678,7 @@
       <div class="px-6 py-3.5 border-t border-[#E5DEC9] bg-[#FFFDF9] flex items-center justify-between">
         <button id="detail-delete-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition">Eliminar ficha</button>
         <div class="flex items-center gap-2">
-          <button id="detail-label-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F3EAD8] text-[#8C6226] border border-[#DFCDAE] hover:bg-[#E8D9BC]">Etiqueta 50×50</button>
+          <button id="detail-label-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F3EAD8] text-[#8C6226] border border-[#DFCDAE] hover:bg-[#E8D9BC]">Etiqueta 50 mm</button>
           <button onclick="closeDetailModal()" class="px-4 py-2 rounded-xl text-xs font-medium border border-[#DCD3BC] bg-[#FFFDF9] hover:bg-[#F5EFE2]">Cerrar</button>
           <button id="detail-edit-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#8C6226] text-white hover:bg-[#734F1D]">Editar ficha</button>
         </div>
@@ -763,7 +749,7 @@
     let viewMode = 'cards';
     let quickMetalFilter = '';
 
-    // Selección para el Gestor de Etiquetas 50x50 mm
+    // Selección para el Gestor de Etiquetas 50 mm
     let selectedLabelNums = new Set();
     let labelsSourceMode = 'selected';
 
@@ -1258,7 +1244,7 @@
     }
 
     // =========================================================================
-    // GESTOR DE ETIQUETAS 50x50 MM (HUECO 15-40 MM)
+    // GESTOR DE ETIQUETAS ESTÁNDAR (50 MM DE ANCHO, SIN CÍRCULO INTERIOR)
     // =========================================================================
     function toggleLabelSelection(numCol, event) {
       if (event) event.stopPropagation();
@@ -1383,15 +1369,15 @@
       if (!coinsToPrint.length) {
         grid.innerHTML = `
           <div class="col-span-full p-8 text-center text-xs text-[#5C666C]">
-            Marca una o varias monedas en la lista de la izquierda para generar sus etiquetas de <strong>50 × 50 mm</strong>.
+            Marca una o varias monedas en la lista de la izquierda para generar sus etiquetas de <strong>50 mm de ancho</strong>.
           </div>
         `;
         return;
       }
 
-      const windowMm = parseFloat(document.getElementById('lbl-window-mm').value) || 25;
+      const heightVal = document.getElementById('lbl-height-mm').value;
       const legendsPos = document.getElementById('lbl-legends-pos').value;
-      const showCircle = document.getElementById('lbl-show-circle').checked;
+      const showDivider = document.getElementById('lbl-show-divider').checked;
       const showCutBorder = document.getElementById('lbl-show-cutborder').checked;
       const fontFamily = document.getElementById('lbl-font-family').value;
       const fontSizePt = parseFloat(document.getElementById('lbl-font-size').value) || 7.5;
@@ -1402,6 +1388,8 @@
       const activeFields = new Set(
         [...document.querySelectorAll('.lbl-field-chk:checked')].map(el => el.value)
       );
+
+      const minHeightStyle = heightVal === 'auto' ? '' : `min-height:${heightVal}mm;`;
 
       grid.innerHTML = coinsToPrint.map(c => {
         const topLines = [];
@@ -1432,26 +1420,26 @@
           bottomLines.push(`<div style="font-size:${(fontSizePt * 0.94).toFixed(1)}pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(valVarMintParts.join(' · '))}</div>`);
         }
 
-        // 4. Leyendas anverso / reverso (en color oscuro explícito para impresión)
+        // 4. Leyendas anverso / reverso
         const legAnv = (activeFields.has('leyenda_anverso') && c.leyenda_anverso) ? `A/ ${c.leyenda_anverso}` : '';
         const legRev = (activeFields.has('leyenda_reverso') && c.leyenda_reverso) ? `R/ ${c.leyenda_reverso}` : '';
 
         if (legendsPos === 'top') {
           const bothTop = [legAnv, legRev].filter(Boolean).join(' · ');
           if (bothTop) {
-            topLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(bothTop)}</div>`);
+            topLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(bothTop)}</div>`);
           }
         } else if (legendsPos === 'split') {
           if (legAnv) {
-            topLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legAnv)}</div>`);
+            topLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legAnv)}</div>`);
           }
           if (legRev) {
-            bottomLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legRev)}</div>`);
+            bottomLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legRev)}</div>`);
           }
         } else {
           const bothBottom = [legAnv, legRev].filter(Boolean).join(' · ');
           if (bothBottom) {
-            bottomLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(bothBottom)}</div>`);
+            bottomLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(bothBottom)}</div>`);
           }
         }
 
@@ -1460,15 +1448,15 @@
           bottomLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.referencias)}</div>`);
         }
 
+        const hasTop = topLines.length > 0;
+        const hasBottom = bottomLines.length > 0;
+        const dividerHtml = (showDivider && hasTop && hasBottom) ? '<div class="holder-divider"></div>' : '';
+
         return `
-          <div class="holder-50x50" style="font-family:${fontFamily}; text-align:${textAlign}; border:${showCutBorder ? '0.25mm dashed #9CA3AF' : 'none'};">
-            ${showCircle ? `<div class="holder-window-guide" style="width:${windowMm}mm; height:${windowMm}mm;"></div>` : ''}
-            <div class="holder-zone">
-              ${topLines.join('')}
-            </div>
-            <div class="holder-zone">
-              ${bottomLines.join('')}
-            </div>
+          <div class="holder-50mm" style="width:50mm; ${minHeightStyle} font-family:${fontFamily}; text-align:${textAlign}; border:${showCutBorder ? '0.25mm dashed #9CA3AF' : 'none'};">
+            ${hasTop ? `<div class="holder-zone">${topLines.join('')}</div>` : ''}
+            ${dividerHtml}
+            ${hasBottom ? `<div class="holder-zone">${bottomLines.join('')}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -1683,7 +1671,7 @@
               <div class="space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex items-center gap-1.5">
-                    <label onclick="event.stopPropagation()" title="Seleccionar para etiqueta 50×50 mm" class="inline-flex items-center cursor-pointer">
+                    <label onclick="event.stopPropagation()" title="Seleccionar para etiqueta 50 mm" class="inline-flex items-center cursor-pointer">
                       <input type="checkbox" ${isSelectedForLabel ? 'checked' : ''} onchange="toggleLabelSelection(${c.num_coleccion}, event)" class="w-4 h-4 rounded accent-[#8C6226]" />
                     </label>
                     <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-[#182126] text-[#E6C587] text-xs font-bold tracking-wide">#${formatNum(c.num_coleccion)}</span>
