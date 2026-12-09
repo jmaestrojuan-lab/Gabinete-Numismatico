@@ -76,7 +76,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 1.4mm 1.8mm;
+      padding: 1.2mm 1.6mm;
       overflow: hidden;
       color: #111827;
       break-inside: avoid;
@@ -90,12 +90,12 @@
       border-radius: 9999px;
       border: 0.25mm dashed #CBD5E1;
       pointer-events: none;
+      z-index: 1;
     }
     .holder-zone {
       position: relative;
       z-index: 2;
-      overflow: hidden;
-      line-height: 1.12;
+      line-height: 1.15;
     }
 
     @media print {
@@ -108,6 +108,8 @@
         background-image: none !important;
         margin: 0 !important;
         padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
       body * {
         visibility: hidden;
@@ -117,8 +119,7 @@
         visibility: visible;
       }
       #print-sheet-area {
-        position: fixed !important;
-        inset: 0 !important;
+        position: static !important;
         width: 100% !important;
         background: #FFFFFF !important;
         padding: 0 !important;
@@ -130,6 +131,12 @@
         grid-template-columns: repeat(3, 50mm) !important;
         gap: 0 !important;
         justify-content: center !important;
+        border: none !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+      .holder-zone {
+        overflow: visible !important;
       }
     }
   </style>
@@ -396,16 +403,24 @@
                   <option value="40">40 mm</option>
                 </select>
               </div>
-              <div class="flex flex-col justify-end gap-1.5 pb-1">
-                <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
-                  <input type="checkbox" id="lbl-show-circle" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
-                  <span>Mostrar guía hueco</span>
-                </label>
-                <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
-                  <input type="checkbox" id="lbl-show-cutborder" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
-                  <span>Borde de corte 50×50</span>
-                </label>
+              <div>
+                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Posición leyendas</label>
+                <select id="lbl-legends-pos" onchange="renderLabelsPreview()" class="input-warm w-full px-2.5 py-1.5 rounded-lg text-xs">
+                  <option value="bottom" selected>Abajo</option>
+                  <option value="top">Arriba</option>
+                  <option value="split">Anv. arriba / Rev. abajo</option>
+                </select>
               </div>
+            </div>
+            <div class="flex flex-wrap gap-3 pt-0.5">
+              <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
+                <input type="checkbox" id="lbl-show-circle" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
+                <span>Mostrar guía hueco</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
+                <input type="checkbox" id="lbl-show-cutborder" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
+                <span>Borde corte 50×50</span>
+              </label>
             </div>
           </div>
 
@@ -422,8 +437,8 @@
                 </select>
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Tamaño base (<span id="lbl-size-val">7</span> pt)</label>
-                <input id="lbl-font-size" type="range" min="5" max="9.5" step="0.5" value="7" oninput="document.getElementById('lbl-size-val').textContent=this.value; renderLabelsPreview()" class="w-full accent-[#8C6226]" />
+                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Tamaño base (<span id="lbl-size-val">7.5</span> pt)</label>
+                <input id="lbl-font-size" type="range" min="6" max="9.5" step="0.5" value="7.5" oninput="document.getElementById('lbl-size-val').textContent=this.value; renderLabelsPreview()" class="w-full accent-[#8C6226]" />
               </div>
             </div>
 
@@ -1375,66 +1390,83 @@
       }
 
       const windowMm = parseFloat(document.getElementById('lbl-window-mm').value) || 25;
+      const legendsPos = document.getElementById('lbl-legends-pos').value;
       const showCircle = document.getElementById('lbl-show-circle').checked;
       const showCutBorder = document.getElementById('lbl-show-cutborder').checked;
       const fontFamily = document.getElementById('lbl-font-family').value;
-      const fontSizePt = parseFloat(document.getElementById('lbl-font-size').value) || 7;
+      const fontSizePt = parseFloat(document.getElementById('lbl-font-size').value) || 7.5;
       const textAlign = document.getElementById('lbl-align').value;
       const boldTitle = document.getElementById('lbl-bold-title').checked;
       const uppercaseTop = document.getElementById('lbl-uppercase-top').checked;
-
-      // Altura libre arriba y abajo del hueco circular centrado en 50 mm
-      const freeBandMm = Math.max(4.2, (50 - windowMm) / 2 - 1.2);
 
       const activeFields = new Set(
         [...document.querySelectorAll('.lbl-field-chk:checked')].map(el => el.value)
       );
 
       grid.innerHTML = coinsToPrint.map(c => {
-        // ZONA SUPERIOR: # Colección, Identificación, Período, Fecha
         const topLines = [];
+        const bottomLines = [];
+
+        // 1. Cabecera: # Colección + Identificación
         const topHeaderParts = [];
         if (activeFields.has('num_coleccion')) topHeaderParts.push(`#${formatNum(c.num_coleccion)}`);
         if (activeFields.has('identificacion') && c.identificacion) topHeaderParts.push(c.identificacion);
         if (topHeaderParts.length) {
-          topLines.push(`<div style="font-size:${(fontSizePt * 1.02).toFixed(1)}pt; font-weight:${boldTitle ? '700' : '500'}; ${uppercaseTop ? 'text-transform:uppercase;' : ''} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(topHeaderParts.join(' · '))}</div>`);
+          topLines.push(`<div style="font-size:${fontSizePt.toFixed(1)}pt; font-weight:${boldTitle ? '700' : '500'}; ${uppercaseTop ? 'text-transform:uppercase;' : ''} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(topHeaderParts.join(' · '))}</div>`);
         }
 
+        // 2. Período + Fecha
         const periodDateParts = [];
         if (activeFields.has('periodo') && c.periodo) periodDateParts.push(c.periodo);
         if (activeFields.has('fecha') && c.fecha) periodDateParts.push(c.fecha);
         if (periodDateParts.length) {
-          topLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; ${uppercaseTop ? 'text-transform:uppercase;' : ''} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(periodDateParts.join(' · '))}</div>`);
+          topLines.push(`<div style="font-size:${(fontSizePt * 0.92).toFixed(1)}pt; ${uppercaseTop ? 'text-transform:uppercase;' : ''} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(periodDateParts.join(' · '))}</div>`);
         }
 
-        // ZONA INFERIOR: Tipo/Valor, Variante, Ceca, Leyenda anverso, Leyenda reverso, Referencias
-        const bottomLines = [];
+        // 3. Tipo/Valor + Variante + Ceca
         const valVarMintParts = [];
         if (activeFields.has('tipo_valor') && c.tipo_valor) valVarMintParts.push(c.tipo_valor);
         if (activeFields.has('variante') && c.variante) valVarMintParts.push(c.variante);
         if (activeFields.has('ceca') && c.ceca) valVarMintParts.push(`Ceca: ${c.ceca}`);
         if (valVarMintParts.length) {
-          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(valVarMintParts.join(' · '))}</div>`);
+          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.94).toFixed(1)}pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(valVarMintParts.join(' · '))}</div>`);
         }
 
-        const legendsParts = [];
-        if (activeFields.has('leyenda_anverso') && c.leyenda_anverso) legendsParts.push(`A/ ${c.leyenda_anverso}`);
-        if (activeFields.has('leyenda_reverso') && c.leyenda_reverso) legendsParts.push(`R/ ${c.leyenda_reverso}`);
-        if (legendsParts.length) {
-          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.84).toFixed(1)}pt; font-family:'JetBrains Mono', monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legendsParts.join(' · '))}</div>`);
+        // 4. Leyendas anverso / reverso (en color oscuro explícito para impresión)
+        const legAnv = (activeFields.has('leyenda_anverso') && c.leyenda_anverso) ? `A/ ${c.leyenda_anverso}` : '';
+        const legRev = (activeFields.has('leyenda_reverso') && c.leyenda_reverso) ? `R/ ${c.leyenda_reverso}` : '';
+
+        if (legendsPos === 'top') {
+          const bothTop = [legAnv, legRev].filter(Boolean).join(' · ');
+          if (bothTop) {
+            topLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(bothTop)}</div>`);
+          }
+        } else if (legendsPos === 'split') {
+          if (legAnv) {
+            topLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legAnv)}</div>`);
+          }
+          if (legRev) {
+            bottomLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legRev)}</div>`);
+          }
+        } else {
+          const bothBottom = [legAnv, legRev].filter(Boolean).join(' · ');
+          if (bothBottom) {
+            bottomLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(bothBottom)}</div>`);
+          }
         }
 
+        // 5. Referencias
         if (activeFields.has('referencias') && c.referencias) {
-          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.84).toFixed(1)}pt; opacity:0.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.referencias)}</div>`);
+          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.referencias)}</div>`);
         }
 
         return `
           <div class="holder-50x50" style="font-family:${fontFamily}; text-align:${textAlign}; border:${showCutBorder ? '0.25mm dashed #9CA3AF' : 'none'};">
             ${showCircle ? `<div class="holder-window-guide" style="width:${windowMm}mm; height:${windowMm}mm;"></div>` : ''}
-            <div class="holder-zone" style="max-height:${freeBandMm}mm;">
+            <div class="holder-zone">
               ${topLines.join('')}
             </div>
-            <div class="holder-zone" style="max-height:${freeBandMm}mm;">
+            <div class="holder-zone">
               ${bottomLines.join('')}
             </div>
           </div>
@@ -1800,9 +1832,9 @@
           imagen_anverso_url: getVal('imagen_anverso_url', 'url imagen anverso', 'anverso_url'),
           imagen_reverso_url: getVal('imagen_reverso_url', 'url imagen reverso', 'reverso_url'),
           anverso: getVal('anverso'),
-          leyenda_anverso: getVal('leyenda_anverso', 'leyenda anverso'),
+          leyenda_anverso: getVal('leyenda_anverso', 'leyenda anverso', 'leyenda_anv', 'anverso_leyenda'),
           reverso: getVal('reverso'),
-          leyenda_reverso: getVal('leyenda_reverso', 'leyenda reverso'),
+          leyenda_reverso: getVal('leyenda_reverso', 'leyenda reverso', 'leyenda_rev', 'reverso_leyenda'),
           referencias: getVal('referencias'),
           identificacion: getVal('identificacion', 'identificación', 'titulo'),
           notas: getVal('notas', 'observaciones')
