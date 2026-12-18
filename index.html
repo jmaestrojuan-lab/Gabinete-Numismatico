@@ -642,11 +642,15 @@
           </div>
         </div>
 
-        <!-- Referencias y notas -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Referencias, precio de adquisición y notas -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label class="block text-xs font-semibold text-[#3B4347] mb-1">Referencias bibliográficas</label>
             <input id="field-referencias" type="text" placeholder="Ej. RIC I 37a; Calicó 198" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Precio de adquisición</label>
+            <input id="field-precio_adquisicion" type="text" placeholder="Ej. 45 €" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-[#3B4347] mb-1">Notas / Procedencia</label>
@@ -946,6 +950,7 @@
         reverso: row.reverso || '',
         leyenda_reverso: row.leyenda_reverso || '',
         referencias: row.referencias || '',
+        precio_adquisicion: row.precio_adquisicion || '',
         identificacion: row.identificacion || '',
         notas: row.notas || '',
         marca_temporal: row.marca_temporal || new Date().toISOString()
@@ -1020,6 +1025,7 @@
         document.getElementById('field-reverso').value = coin.reverso || '';
         document.getElementById('field-leyenda_reverso').value = coin.leyenda_reverso || '';
         document.getElementById('field-referencias').value = coin.referencias || '';
+        document.getElementById('field-precio_adquisicion').value = coin.precio_adquisicion || '';
         document.getElementById('field-notas').value = coin.notas || '';
       }
 
@@ -1098,6 +1104,7 @@
         reverso: document.getElementById('field-reverso').value.trim(),
         leyenda_reverso: document.getElementById('field-leyenda_reverso').value.trim(),
         referencias: document.getElementById('field-referencias').value.trim(),
+        precio_adquisicion: document.getElementById('field-precio_adquisicion').value.trim(),
         notas: document.getElementById('field-notas').value.trim(),
         updated_at: new Date().toISOString()
       };
@@ -1213,6 +1220,7 @@
           ${detailItem('Conservación', coin.estado_conservacion)}
           ${detailItem('Ubicación', coin.ubicacion)}
           ${detailItem('Referencias', coin.referencias)}
+          ${detailItem('Precio adquisición', coin.precio_adquisicion)}
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1587,6 +1595,7 @@
             c.reverso,
             c.leyenda_reverso,
             c.referencias,
+            c.precio_adquisicion,
             c.notas
           ].join(' ').toLowerCase();
           if (!haystack.includes(q)) return false;
@@ -1726,7 +1735,7 @@
               </div>
 
               <div class="pt-2.5 border-t border-[#EFE8D6] flex items-center justify-between gap-2 text-[11px] text-[#5C666C]">
-                <span class="truncate">${c.ubicacion ? `📍 ${escapeHtml(c.ubicacion)}` : (c.referencias ? escapeHtml(c.referencias) : 'Ver ficha completa')}</span>
+                <span class="truncate">${c.ubicacion ? `📍 ${escapeHtml(c.ubicacion)}` : (c.precio_adquisicion ? `💶 ${escapeHtml(c.precio_adquisicion)}` : (c.referencias ? escapeHtml(c.referencias) : 'Ver ficha completa'))}</span>
                 <div class="flex items-center gap-2 shrink-0">
                   <button type="button" onclick="event.stopPropagation(); duplicateCoin(${c.num_coleccion})" class="font-semibold text-[#3B4347] hover:text-[#8C6226] transition">Duplicar</button>
                   <span class="font-semibold text-[#8C6226]">Ficha →</span>
@@ -1789,7 +1798,7 @@
         'variante', 'ceca', 'material_tecnica', 'peso', 'medida',
         'ubicacion', 'estado_conservacion', 'imagen_anverso_url', 'imagen_reverso_url',
         'anverso', 'leyenda_anverso', 'reverso', 'leyenda_reverso',
-        'referencias', 'identificacion', 'notas'
+        'referencias', 'precio_adquisicion', 'identificacion', 'notas'
       ];
 
       const rows = [headers.join(',')];
@@ -1854,6 +1863,7 @@
           reverso: getVal('reverso'),
           leyenda_reverso: getVal('leyenda_reverso', 'leyenda reverso', 'leyenda_rev', 'reverso_leyenda'),
           referencias: getVal('referencias'),
+          precio_adquisicion: getVal('precio_adquisicion', 'precio de adquisición', 'precio', 'coste'),
           identificacion: getVal('identificacion', 'identificación', 'titulo'),
           notas: getVal('notas', 'observaciones')
         }));
