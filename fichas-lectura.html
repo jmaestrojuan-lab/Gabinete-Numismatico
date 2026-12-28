@@ -50,6 +50,59 @@
       border-bottom: 1.5px solid #B07D4F;
     }
 
+    /* Vista tipo fichero físico con pestañas visibles */
+    .fichero-tray {
+      background: linear-gradient(180deg, #E8E1D5 0%, #DDD3C2 100%);
+      border: 1px solid #C5B8A5;
+      border-radius: 1rem;
+      padding: 1rem 0.75rem 1.25rem;
+      box-shadow: inset 0 2px 6px rgba(31, 41, 51, 0.12);
+    }
+
+    .fichero-card {
+      position: relative;
+      background-color: #FFFDF9;
+      background-image: linear-gradient(to bottom, transparent 27px, rgba(51, 78, 104, 0.05) 28px);
+      background-size: 100% 28px;
+      border: 1px solid #B8C4D0;
+      border-top: 3px solid #B07D4F;
+      border-radius: 0.75rem 0.75rem 0.65rem 0.65rem;
+      box-shadow: 0 -2px 8px rgba(31, 41, 51, 0.09);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .fichero-card + .fichero-card {
+      margin-top: -2.35rem;
+    }
+
+    .fichero-card.is-collapsed:hover,
+    .fichero-card.is-collapsed:focus-within {
+      transform: translateY(-6px);
+      z-index: 20 !important;
+      box-shadow: 0 -4px 14px rgba(31, 41, 51, 0.16);
+    }
+
+    .fichero-card.is-expanded {
+      margin-top: 0.55rem;
+      margin-bottom: 0.75rem;
+      z-index: 30 !important;
+      box-shadow: 0 10px 24px rgba(31, 41, 51, 0.16);
+    }
+
+    .fichero-card.is-expanded + .fichero-card {
+      margin-top: 0.35rem;
+    }
+
+    .fichero-tab-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.85rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
     .fade-in {
       animation: fadeIn 0.2s ease-out;
     }
@@ -327,6 +380,15 @@
             <input id="field-autor" type="text" placeholder="Ej.: Benito Pérez Galdós" class="w-full px-3.5 py-2.5 rounded-xl border border-rule bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand transition">
           </div>
 
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="field-etiquetas" class="block text-xs font-semibold text-slatebrand">Etiquetas (búsqueda indexada)</label>
+              <span class="text-[11px] text-muted">Comas o Enter</span>
+            </div>
+            <input id="field-etiquetas" type="text" placeholder="Ej.: realismo, madrid, textiles, galdós" class="w-full px-3.5 py-2.5 rounded-xl border border-rule bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand transition">
+            <div id="editor-tags-preview" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label for="field-pagina" class="block text-xs font-semibold text-slatebrand mb-1">Página</label>
@@ -377,17 +439,20 @@
                   El texto que escribas, pegues o extraigas de una foto aparecerá aquí con formato de ficha A6.
                 </p>
               </div>
-              <footer class="border-t border-rule pt-2.5 mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slatebrand font-medium">
-                <div class="flex flex-wrap items-center gap-x-2">
-                  <span id="prev-obra" class="italic font-semibold">Título de la obra</span>
-                  <span id="prev-sep-autor" class="text-rule">•</span>
-                  <span id="prev-autor">Autor</span>
+              <footer class="border-t border-rule pt-2.5 mt-4 space-y-1 text-[11px] text-slatebrand font-medium">
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <div class="flex flex-wrap items-center gap-x-2">
+                    <span id="prev-obra" class="italic font-semibold">Título de la obra</span>
+                    <span id="prev-sep-autor" class="text-rule">•</span>
+                    <span id="prev-autor">Autor</span>
+                  </div>
+                  <div class="flex items-center gap-2 text-muted">
+                    <span id="prev-pagina">pág. —</span>
+                    <span>|</span>
+                    <span id="prev-fecha">28/12/2026</span>
+                  </div>
                 </div>
-                <div class="flex items-center gap-2 text-muted">
-                  <span id="prev-pagina">pág. —</span>
-                  <span>|</span>
-                  <span id="prev-fecha">28/12/2026</span>
-                </div>
+                <div id="prev-etiquetas" class="text-[10px] text-accent font-semibold truncate"></div>
               </footer>
             </article>
           </div>
@@ -405,13 +470,26 @@
 
       <!-- VISTA 2: MIS FICHAS -->
       <section id="view-list" class="hidden fade-in space-y-4">
-        <div class="relative">
-          <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="M21 21l-4.35-4.35"></path>
-          </svg>
-          <input id="search-input" type="search" placeholder="Buscar por título, texto, obra o autor..." class="w-full pl-10 pr-4 py-3 rounded-xl border border-rule bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand shadow-sm">
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="M21 21l-4.35-4.35"></path>
+            </svg>
+            <input id="search-input" type="search" placeholder="Buscar por etiqueta, título, obra, autor o texto..." class="w-full pl-10 pr-4 py-3 rounded-xl border border-rule bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand shadow-sm">
+          </div>
+
+          <div class="inline-flex bg-rule/50 p-1 rounded-xl shrink-0" role="group" aria-label="Modo de vista">
+            <button type="button" id="btn-view-cards" class="px-3 py-2 text-xs font-semibold rounded-lg bg-white text-slatebrand shadow-sm transition">
+              Tarjetas
+            </button>
+            <button type="button" id="btn-view-fichero" class="px-3 py-2 text-xs font-semibold rounded-lg text-muted hover:text-ink transition">
+              Fichero
+            </button>
+          </div>
         </div>
+
+        <div id="tag-filter-bar" class="hidden flex flex-wrap items-center gap-1.5"></div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 bg-card border border-rule rounded-xl px-3.5 py-2.5">
           <span class="text-xs font-medium text-muted">Copia de seguridad y nube</span>
@@ -436,9 +514,12 @@
             <button type="button" id="btn-select-none" class="text-xs font-medium text-muted hover:text-ink">Ninguna</button>
             <span id="selected-count-badge" class="text-[11px] bg-white border border-rule text-slatebrand px-2 py-0.5 rounded-full font-semibold">0 marcadas</span>
           </div>
-          <button type="button" id="btn-print-selected-a4" class="text-xs font-semibold text-white bg-slatebrand hover:bg-slate-800 px-3 py-1.5 rounded-lg transition shadow-sm">
-            PDF / Imprimir (4 en A4)
-          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-toggle-fichero-all" class="hidden text-xs font-semibold text-accent hover:underline">Desplegar todas</button>
+            <button type="button" id="btn-print-selected-a4" class="text-xs font-semibold text-white bg-slatebrand hover:bg-slate-800 px-3 py-1.5 rounded-lg transition shadow-sm">
+              PDF / Imprimir (4 en A4)
+            </button>
+          </div>
         </div>
 
         <div id="fichas-list-container" class="space-y-3"></div>
@@ -494,7 +575,12 @@
       editingId: null,
       orientation: 'landscape',
       searchQuery: '',
-      selectedIds: new Set()
+      activeTag: '',
+      viewMode: 'cards', // 'cards' | 'fichero'
+      expandedFicheroIds: new Set(),
+      expandAllFichero: false,
+      selectedIds: new Set(),
+      searchIndex: new Map() // token -> Set(ficha.id)
     };
 
     const el = {
@@ -519,6 +605,8 @@
       texto: document.getElementById('field-texto'),
       obra: document.getElementById('field-obra'),
       autor: document.getElementById('field-autor'),
+      etiquetas: document.getElementById('field-etiquetas'),
+      editorTagsPreview: document.getElementById('editor-tags-preview'),
       pagina: document.getElementById('field-pagina'),
       fecha: document.getElementById('field-fecha'),
       charCount: document.getElementById('char-count'),
@@ -544,11 +632,16 @@
       prevSepAutor: document.getElementById('prev-sep-autor'),
       prevPagina: document.getElementById('prev-pagina'),
       prevFecha: document.getElementById('prev-fecha'),
+      prevEtiquetas: document.getElementById('prev-etiquetas'),
       btnPrintA6: document.getElementById('btn-print-a6'),
       btnPrintA4: document.getElementById('btn-print-a4'),
       printArea: document.getElementById('print-area'),
       dynamicPageStyle: document.getElementById('dynamic-page-style'),
       searchInput: document.getElementById('search-input'),
+      tagFilterBar: document.getElementById('tag-filter-bar'),
+      btnViewCards: document.getElementById('btn-view-cards'),
+      btnViewFichero: document.getElementById('btn-view-fichero'),
+      btnToggleFicheroAll: document.getElementById('btn-toggle-fichero-all'),
       listContainer: document.getElementById('fichas-list-container'),
       btnExportJson: document.getElementById('btn-export-json'),
       btnImportJson: document.getElementById('btn-import-json'),
@@ -581,11 +674,127 @@
 
     function escapeHTML(str) {
       return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
+    }
+
+    function normalizeToken(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function parseEtiquetas(input) {
+      const rawList = Array.isArray(input)
+        ? input
+        : String(input || '').split(/[,;\n]+/);
+      const seen = new Set();
+      const result = [];
+      for (const item of rawList) {
+        const clean = String(item || '').replace(/^#+/, '').trim().replace(/\s+/g, ' ');
+        if (!clean) continue;
+        const key = normalizeToken(clean);
+        if (!seen.has(key)) {
+          seen.add(key);
+          result.push(clean);
+        }
+      }
+      return result;
+    }
+
+    function rebuildSearchIndex() {
+      const index = new Map();
+      const addToken = (token, id) => {
+        if (!token || token.length < 2) return;
+        if (!index.has(token)) index.set(token, new Set());
+        index.get(token).add(id);
+      };
+
+      for (const f of state.fichas) {
+        const tags = parseEtiquetas(f.etiquetas);
+        for (const tag of tags) {
+          const normTag = normalizeToken(tag);
+          addToken(`tag:${normTag}`, f.id);
+          normTag.split(/\s+/).forEach(part => addToken(part, f.id));
+        }
+        const textTokens = normalizeToken(`${f.titulo} ${f.obra} ${f.autor} ${f.texto}`)
+          .split(/[^a-z0-9ñ]+/)
+          .filter(Boolean);
+        for (const tok of textTokens) addToken(tok, f.id);
+      }
+      state.searchIndex = index;
+    }
+
+    function getMatchingFichas() {
+      const activeTagNorm = normalizeToken(state.activeTag);
+      const qNorm = normalizeToken(state.searchQuery);
+      const queryTerms = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
+
+      return state.fichas.filter(f => {
+        const tags = parseEtiquetas(f.etiquetas);
+        if (activeTagNorm) {
+          const hasTag = tags.some(t => normalizeToken(t) === activeTagNorm);
+          if (!hasTag) return false;
+        }
+        if (queryTerms.length === 0) return true;
+
+        const hayTagExact = (term) => tags.some(t => normalizeToken(t).startsWith(term));
+        const hayIndexPrefix = (term) => {
+          for (const [token, ids] of state.searchIndex.entries()) {
+            if (!token.startsWith('tag:') && token.startsWith(term) && ids.has(f.id)) {
+              return true;
+            }
+          }
+          return false;
+        };
+        const fallbackHaystack = normalizeToken(
+          `${f.titulo} ${f.obra} ${f.autor} ${f.texto} ${tags.join(' ')}`
+        );
+
+        return queryTerms.every(term =>
+          hayTagExact(term) || hayIndexPrefix(term) || fallbackHaystack.includes(term)
+        );
+      });
+    }
+
+    function renderTagFilterBar() {
+      const counts = new Map();
+      for (const f of state.fichas) {
+        for (const tag of parseEtiquetas(f.etiquetas)) {
+          const key = normalizeToken(tag);
+          const prev = counts.get(key) || { label: tag, count: 0 };
+          prev.count += 1;
+          counts.set(key, prev);
+        }
+      }
+
+      if (counts.size === 0) {
+        el.tagFilterBar.classList.add('hidden');
+        el.tagFilterBar.innerHTML = '';
+        return;
+      }
+
+      const sorted = Array.from(counts.entries()).sort((a, b) => b[1].count - a[1].count);
+      el.tagFilterBar.classList.remove('hidden');
+      const activeNorm = normalizeToken(state.activeTag);
+
+      el.tagFilterBar.innerHTML = sorted.map(([key, info]) => {
+        const isActive = key === activeNorm;
+        return `
+          <button type="button" data-tag="${escapeHTML(info.label)}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+            isActive
+              ? 'bg-accent text-white border-accent shadow-sm'
+              : 'bg-white text-slatebrand border-rule hover:border-slatebrand/40'
+          }">
+            #${escapeHTML(info.label)} <span class="opacity-75">${info.count}</span>
+          </button>
+        `;
+      }).join('');
     }
 
     function showToast(message, type = 'info') {
@@ -642,6 +851,7 @@
         texto: ficha.texto || '',
         obra: ficha.obra || '',
         autor: ficha.autor || '',
+        etiquetas: parseEtiquetas(ficha.etiquetas),
         pagina: ficha.pagina || '',
         fecha: ficha.fecha || getTodayISO(),
         updated_at: ficha.updatedAt || Date.now()
@@ -655,6 +865,7 @@
         texto: row.texto || '',
         obra: row.obra || '',
         autor: row.autor || '',
+        etiquetas: parseEtiquetas(row.etiquetas),
         pagina: row.pagina || '',
         fecha: row.fecha || getTodayISO(),
         updatedAt: Number(row.updated_at) || Date.now()
@@ -665,16 +876,20 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        state.fichas = Array.isArray(parsed) ? parsed : [];
+        state.fichas = Array.isArray(parsed)
+          ? parsed.map(f => ({ ...f, etiquetas: parseEtiquetas(f.etiquetas) }))
+          : [];
       } catch {
         state.fichas = [];
       }
+      rebuildSearchIndex();
       updateBadge();
     }
 
     function saveFichasLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.fichas));
+        rebuildSearchIndex();
         updateBadge();
       } catch {
         showToast('Error al guardar en el navegador.', 'error');
@@ -693,7 +908,14 @@
         return;
       }
 
-      state.fichas = (data || []).map(fromRow);
+      const remote = (data || []).map(fromRow);
+      // Preserva fichas locales si la nube está vacía para evitar vaciados accidentales
+      if (remote.length === 0 && state.fichas.length > 0) {
+        showToast('La nube está vacía; se conservan tus fichas locales.', 'info');
+        return;
+      }
+
+      state.fichas = remote;
       saveFichasLocal();
       if (!el.viewList.classList.contains('hidden')) renderList();
     }
@@ -741,6 +963,7 @@
         texto: sourceFicha.texto || '',
         obra: sourceFicha.obra || '',
         autor: sourceFicha.autor || '',
+        etiquetas: parseEtiquetas(sourceFicha.etiquetas),
         pagina: sourceFicha.pagina || '',
         fecha: getTodayISO(),
         updatedAt: Date.now()
@@ -799,6 +1022,8 @@
         ficha.autor ? escapeHTML(ficha.autor) : ''
       ].filter(Boolean).join(' · ') || 'Obra sin especificar';
 
+      const tags = parseEtiquetas(ficha.etiquetas);
+      const tagsSuffix = tags.length ? ` · [${tags.map(t => `#${escapeHTML(t)}`).join(' ')}]` : '';
       const pag = ficha.pagina ? `pág. ${escapeHTML(ficha.pagina)}` : 'pág. —';
       const fec = formatDateES(ficha.fecha || getTodayISO());
 
@@ -813,8 +1038,8 @@
             </div>
             <div class="print-ficha-body">${escapeHTML(chunk)}</div>
             <footer class="print-ficha-footer">
-              <span>${obraAutor}</span>
-              <span>${pag} &nbsp;|&nbsp; ${fec}</span>
+              <span>${obraAutor}${tagsSuffix}</span>
+              <span>${pag}  |  ${fec}</span>
             </footer>
           </article>
         `;
@@ -826,6 +1051,7 @@
       const texto = el.texto.value;
       const obra = el.obra.value.trim();
       const autor = el.autor.value.trim();
+      const etiquetas = parseEtiquetas(el.etiquetas.value);
       const pagina = el.pagina.value.trim();
       const fecha = el.fecha.value;
 
@@ -839,6 +1065,16 @@
       el.prevSepAutor.style.display = (obra || autor) ? 'inline' : 'none';
       el.prevPagina.textContent = pagina ? `pág. ${pagina}` : 'pág. —';
       el.prevFecha.textContent = formatDateES(fecha) || formatDateES(getTodayISO());
+
+      el.prevEtiquetas.textContent = etiquetas.length
+        ? etiquetas.map(t => `#${t}`).join('  ')
+        : '';
+
+      el.editorTagsPreview.innerHTML = etiquetas.map(tag => `
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-accent/15 text-accent border border-accent/30">
+          #${escapeHTML(tag)}
+        </span>
+      `).join('');
 
       const maxChars = state.orientation === 'portrait' ? 780 : 620;
       const parts = splitTextIntoChunks(texto, maxChars).length;
@@ -873,6 +1109,7 @@
       el.texto.value = '';
       el.obra.value = '';
       el.autor.value = '';
+      el.etiquetas.value = '';
       el.pagina.value = '';
       el.fecha.value = getTodayISO();
       updatePreview();
@@ -886,6 +1123,7 @@
       el.texto.value = ficha.texto || '';
       el.obra.value = ficha.obra || '';
       el.autor.value = ficha.autor || '';
+      el.etiquetas.value = parseEtiquetas(ficha.etiquetas).join(', ');
       el.pagina.value = ficha.pagina || '';
       el.fecha.value = ficha.fecha || getTodayISO();
       updatePreview();
@@ -908,6 +1146,7 @@
         texto: el.texto.value,
         obra: el.obra.value.trim(),
         autor: el.autor.value.trim(),
+        etiquetas: parseEtiquetas(el.etiquetas.value),
         pagina: el.pagina.value.trim(),
         fecha: el.fecha.value || getTodayISO(),
         updatedAt: Date.now()
@@ -1014,6 +1253,7 @@
         texto: el.texto.value,
         obra: el.obra.value.trim(),
         autor: el.autor.value.trim(),
+        etiquetas: parseEtiquetas(el.etiquetas.value),
         pagina: el.pagina.value.trim(),
         fecha: el.fecha.value || getTodayISO()
       };
@@ -1058,27 +1298,77 @@
     el.btnPrintA4.addEventListener('click', printA4Landscape);
     el.btnPrintSelectedA4.addEventListener('click', printA4Landscape);
 
+    function renderActionsRow(f) {
+      return `
+        <div class="pt-2 border-t border-rule/60 flex items-center justify-between text-xs">
+          <span class="text-muted">${formatDateES(f.fecha)}</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-action="edit" data-id="${escapeHTML(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-slatebrand/10 text-slatebrand font-semibold hover:bg-slatebrand/20 transition">Editar</button>
+            <button type="button" data-action="duplicate" data-id="${escapeHTML(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-ink font-medium hover:bg-gray-200 transition">Duplicar</button>
+            <button type="button" data-action="delete" data-id="${escapeHTML(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 font-medium hover:bg-red-100 transition">Eliminar</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderList() {
-      const q = state.searchQuery.trim().toLowerCase();
-      const filtered = state.fichas.filter(f => !q || (
-        (f.titulo || '').toLowerCase().includes(q) ||
-        (f.texto || '').toLowerCase().includes(q) ||
-        (f.obra || '').toLowerCase().includes(q) ||
-        (f.autor || '').toLowerCase().includes(q)
-      ));
+      renderTagFilterBar();
+      const filtered = getMatchingFichas();
+      const isFichero = state.viewMode === 'fichero';
+
+      el.btnToggleFicheroAll.classList.toggle('hidden', !isFichero || filtered.length === 0);
+      el.btnToggleFicheroAll.textContent = state.expandAllFichero ? 'Apilar todas' : 'Desplegar todas';
 
       if (filtered.length === 0) {
+        const hasFilter = Boolean(state.searchQuery.trim() || state.activeTag);
+        el.listContainer.className = 'space-y-3';
         el.listContainer.innerHTML = `
           <div class="bg-card border border-dashed border-rule rounded-2xl p-8 text-center">
             <p class="text-sm font-semibold text-slatebrand">${state.fichas.length === 0 ? 'Aún no tienes fichas guardadas' : 'Sin resultados para tu búsqueda'}</p>
-            <p class="text-xs text-muted mt-1">${state.fichas.length === 0 ? 'Crea tu primera ficha desde la pestaña Editor.' : 'Prueba con otro título, obra o autor.'}</p>
+            <p class="text-xs text-muted mt-1">${state.fichas.length === 0 ? 'Crea tu primera ficha desde la pestaña Editor.' : (hasFilter ? 'Prueba con otra etiqueta o limpia el filtro.' : 'Prueba con otro título, obra o autor.')}</p>
           </div>
         `;
         return;
       }
 
+      if (isFichero) {
+        el.listContainer.className = 'fichero-tray';
+        el.listContainer.innerHTML = filtered.map((f, idx) => {
+          const checked = state.selectedIds.has(f.id) ? 'checked' : '';
+          const tags = parseEtiquetas(f.etiquetas);
+          const isExpanded = state.expandAllFichero || state.expandedFicheroIds.has(f.id);
+          return `
+            <article class="fichero-card ${isExpanded ? 'is-expanded' : 'is-collapsed'}" style="z-index: ${idx + 1};">
+              <div class="fichero-tab-strip" data-action="toggle-fichero" data-id="${escapeHTML(f.id)}">
+                <div class="flex items-center gap-2 min-w-0">
+                  <input type="checkbox" data-action="toggle-select" data-id="${escapeHTML(f.id)}" ${checked} class="w-4 h-4 rounded border-rule text-slatebrand focus:ring-slatebrand cursor-pointer shrink-0">
+                  <span class="text-xs font-bold text-ink truncate">${escapeHTML(f.titulo || 'Sin título')}</span>
+                  ${tags[0] ? `<span class="hidden sm:inline-block text-[10px] font-semibold bg-accent/15 text-accent px-1.5 py-0.5 rounded-full shrink-0">#${escapeHTML(tags[0])}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0 text-[11px] text-muted">
+                  <span>${f.pagina ? `p. ${escapeHTML(f.pagina)}` : formatDateES(f.fecha)}</span>
+                  <span class="text-slatebrand font-semibold">${isExpanded ? '▲' : '▼'}</span>
+                </div>
+              </div>
+              <div class="${isExpanded ? 'block' : 'hidden'} px-4 pb-4 pt-1 space-y-2.5 border-t border-rule/50">
+                <p class="text-xs text-slatebrand">
+                  ${f.obra ? `<span class="italic font-medium">${escapeHTML(f.obra)}</span>` : '<span class="text-muted">Sin obra</span>'}
+                  ${f.autor ? ` · ${escapeHTML(f.autor)}` : ''}
+                </p>
+                ${tags.length ? `<div class="flex flex-wrap gap-1">${tags.map(t => `<button type="button" data-action="filter-tag" data-tag="${escapeHTML(t)}" class="text-[10px] font-semibold bg-accent/15 text-accent px-2 py-0.5 rounded-full">#${escapeHTML(t)}</button>`).join('')}</div>` : ''}
+                <p class="font-serif text-xs text-ink/90 leading-relaxed whitespace-pre-wrap">${escapeHTML(f.texto || '')}</p>
+                ${renderActionsRow(f)}
+              </div>
+            </article>
+          `;
+        }).join('');
+        return;
+      }
+
+      el.listContainer.className = 'space-y-3';
       el.listContainer.innerHTML = filtered.map(f => {
         const checked = state.selectedIds.has(f.id) ? 'checked' : '';
+        const tags = parseEtiquetas(f.etiquetas);
         return `
           <article class="bg-card border border-rule rounded-2xl p-4 shadow-sm space-y-2.5">
             <div class="flex items-start justify-between gap-2">
@@ -1096,19 +1386,21 @@
                 ${f.pagina ? `p. ${escapeHTML(f.pagina)}` : formatDateES(f.fecha)}
               </span>
             </div>
+            ${tags.length ? `<div class="flex flex-wrap gap-1">${tags.map(t => `<button type="button" data-action="filter-tag" data-tag="${escapeHTML(t)}" class="text-[10px] font-semibold bg-accent/15 text-accent px-2 py-0.5 rounded-full hover:bg-accent/25 transition">#${escapeHTML(t)}</button>`).join('')}</div>` : ''}
             <p class="font-serif text-xs text-ink/85 leading-relaxed line-clamp-3 whitespace-pre-wrap">${escapeHTML(f.texto || '')}</p>
-            <div class="pt-2 border-t border-rule/60 flex items-center justify-between text-xs">
-              <span class="text-muted">${formatDateES(f.fecha)}</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-action="edit" data-id="${escapeHTML(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-slatebrand/10 text-slatebrand font-semibold hover:bg-slatebrand/20 transition">Editar</button>
-                <button type="button" data-action="duplicate" data-id="${escapeHTML(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-ink font-medium hover:bg-gray-200 transition">Duplicar</button>
-                <button type="button" data-action="delete" data-id="${escapeHTML(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 font-medium hover:bg-red-100 transition">Eliminar</button>
-              </div>
-            </div>
+            ${renderActionsRow(f)}
           </article>
         `;
       }).join('');
     }
+
+    el.tagFilterBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-tag]');
+      if (!btn) return;
+      const clicked = btn.dataset.tag;
+      state.activeTag = normalizeToken(state.activeTag) === normalizeToken(clicked) ? '' : clicked;
+      renderList();
+    });
 
     el.listContainer.addEventListener('change', (e) => {
       const cb = e.target.closest('input[data-action="toggle-select"]');
@@ -1119,6 +1411,26 @@
     });
 
     el.listContainer.addEventListener('click', (e) => {
+      if (e.target.closest('input[type="checkbox"]')) return;
+
+      const tagBtn = e.target.closest('button[data-action="filter-tag"]');
+      if (tagBtn) {
+        const clicked = tagBtn.dataset.tag;
+        state.activeTag = normalizeToken(state.activeTag) === normalizeToken(clicked) ? '' : clicked;
+        renderList();
+        return;
+      }
+
+      const tabStrip = e.target.closest('[data-action="toggle-fichero"]');
+      if (tabStrip && !e.target.closest('button')) {
+        const id = tabStrip.dataset.id;
+        state.expandAllFichero = false;
+        if (state.expandedFicheroIds.has(id)) state.expandedFicheroIds.delete(id);
+        else state.expandedFicheroIds.add(id);
+        renderList();
+        return;
+      }
+
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const ficha = state.fichas.find(f => f.id === btn.dataset.id);
@@ -1138,6 +1450,7 @@
           async () => {
             state.fichas = state.fichas.filter(f => f.id !== ficha.id);
             state.selectedIds.delete(ficha.id);
+            state.expandedFicheroIds.delete(ficha.id);
             if (state.editingId === ficha.id) resetForm();
             await deleteFichaCloud(ficha.id);
             renderList();
@@ -1145,6 +1458,26 @@
           }
         );
       }
+    });
+
+    el.btnViewCards.addEventListener('click', () => {
+      state.viewMode = 'cards';
+      el.btnViewCards.className = 'px-3 py-2 text-xs font-semibold rounded-lg bg-white text-slatebrand shadow-sm transition';
+      el.btnViewFichero.className = 'px-3 py-2 text-xs font-semibold rounded-lg text-muted hover:text-ink transition';
+      renderList();
+    });
+
+    el.btnViewFichero.addEventListener('click', () => {
+      state.viewMode = 'fichero';
+      el.btnViewFichero.className = 'px-3 py-2 text-xs font-semibold rounded-lg bg-white text-slatebrand shadow-sm transition';
+      el.btnViewCards.className = 'px-3 py-2 text-xs font-semibold rounded-lg text-muted hover:text-ink transition';
+      renderList();
+    });
+
+    el.btnToggleFicheroAll.addEventListener('click', () => {
+      state.expandAllFichero = !state.expandAllFichero;
+      if (!state.expandAllFichero) state.expandedFicheroIds.clear();
+      renderList();
     });
 
     el.btnExportJson.addEventListener('click', () => {
@@ -1187,6 +1520,7 @@
                 texto: item.texto || '',
                 obra: item.obra || '',
                 autor: item.autor || '',
+                etiquetas: parseEtiquetas(item.etiquetas),
                 pagina: item.pagina || '',
                 fecha: item.fecha || getTodayISO(),
                 updatedAt: Number(item.updatedAt) || Date.now()
@@ -1264,6 +1598,7 @@
         texto,
         obra: el.obra.value.trim(),
         autor: el.autor.value.trim(),
+        etiquetas: parseEtiquetas(el.etiquetas.value),
         pagina: el.pagina.value.trim()
       });
       loadFichaIntoEditor(copy);
@@ -1289,7 +1624,7 @@
       renderList();
     });
 
-    [el.titulo, el.texto, el.obra, el.autor, el.pagina, el.fecha].forEach(input => {
+    [el.titulo, el.texto, el.obra, el.autor, el.etiquetas, el.pagina, el.fecha].forEach(input => {
       input.addEventListener('input', updatePreview);
     });
 
