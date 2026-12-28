@@ -1,1327 +1,1986 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Fichas de Lectura — Formato A6</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gabinete Numismático · Catálogo Histórico</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            paper: '#FAF8F5',
-            card: '#FFFDF9',
-            ink: '#1F2933',
-            slatebrand: '#334E68',
-            muted: '#627D98',
-            rule: '#D9E2EC',
-            accent: '#B07D4F'
-          },
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            serif: ['Lora', 'Georgia', 'serif']
-          }
-        }
-      }
-    };
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-paper: #FAF7F0;
+      --card-paper: #FFFDF9;
+      --ink-dark: #182126;
+      --ink-muted: #5C666C;
+      --gold-accent: #8C6226;
+      --gold-soft: #F3EAD8;
+      --border-warm: #E5DEC9;
+    }
     body {
-      background-color: #FAF8F5;
-      color: #1F2933;
-      -webkit-tap-highlight-color: transparent;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-dark);
+      background-image: radial-gradient(#DED5BE 0.75px, transparent 0.75px);
+      background-size: 20px 20px;
     }
-
-    .ficha-paper {
+    .font-serif-display {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+    .card-surface {
+      background-color: var(--card-paper);
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 2px 10px rgba(24, 33, 38, 0.04);
+    }
+    .card-hover {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(24, 33, 38, 0.08);
+      border-color: #C9B994;
+    }
+    .input-warm {
       background-color: #FFFDF9;
-      background-image: linear-gradient(to bottom, transparent 27px, rgba(51, 78, 104, 0.06) 28px);
-      background-size: 100% 28px;
-      border: 1px solid #C9D2DC;
-      box-shadow: 0 4px 16px rgba(31, 41, 51, 0.06);
+      border: 1px solid #DCD3BC;
+      color: var(--ink-dark);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-warm:focus {
+      outline: none;
+      border-color: var(--gold-accent);
+      box-shadow: 0 0 0 3px rgba(140, 98, 38, 0.14);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #F4EFE4;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBBFA3;
+      border-radius: 9999px;
     }
 
-    .ficha-header-rule {
-      border-bottom: 1.5px solid #B07D4F;
+    /* Etiqueta estándar de 50 mm de ancho (bloques superior e inferior sin círculo interior) */
+    .holder-50mm {
+      width: 50mm;
+      box-sizing: border-box;
+      background: #FFFFFF;
+      border: 0.25mm dashed #9CA3AF;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.2mm 1.6mm;
+      color: #111827;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
-
-    .fade-in {
-      animation: fadeIn 0.2s ease-out;
+    .holder-zone {
+      position: relative;
+      z-index: 2;
+      line-height: 1.15;
     }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    #print-area {
-      display: none;
+    .holder-divider {
+      border-top: 0.2mm dotted #D1D5DB;
+      margin: 0.8mm 0;
     }
 
     @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
       body {
         background: #FFFFFF !important;
+        background-image: none !important;
         margin: 0 !important;
         padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
-
-      #app-shell,
-      #toast-container,
-      #modal-overlay,
-      #auth-modal {
-        display: none !important;
+      body * {
+        visibility: hidden;
       }
-
-      #print-area {
-        display: block !important;
-        margin: 0 !important;
-        padding: 0 !important;
+      #print-sheet-area,
+      #print-sheet-area * {
+        visibility: visible;
       }
-
-      .print-ficha {
-        background: #FFFFFF !important;
-        color: #111827 !important;
-        border: 0.4mm solid #334E68 !important;
-        border-radius: 2mm !important;
-        box-sizing: border-box !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: space-between !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-      }
-
-      .print-ficha-title {
-        font-family: 'Inter', sans-serif !important;
-        font-weight: 700 !important;
-        color: #111827 !important;
-        border-bottom: 0.5mm solid #B07D4F !important;
-        padding-bottom: 2mm !important;
-        margin-bottom: 3mm !important;
-      }
-
-      .print-ficha-body {
-        font-family: 'Lora', Georgia, serif !important;
-        color: #1F2933 !important;
-        white-space: pre-wrap !important;
-        word-wrap: break-word !important;
-        flex: 1 1 auto !important;
-        overflow: hidden !important;
-        line-height: 1.45 !important;
-      }
-
-      .print-ficha-footer {
-        font-family: 'Inter', sans-serif !important;
-        border-top: 0.3mm solid #9FB3C8 !important;
-        padding-top: 2mm !important;
-        margin-top: 2.5mm !important;
-        display: flex !important;
-        justify-content: space-between !important;
-        align-items: center !important;
-        font-size: 7.5pt !important;
-        color: #334E68 !important;
-      }
-
-      body.print-a6-landscape .print-ficha {
-        width: 140mm !important;
-        height: 97mm !important;
-        padding: 5mm 6mm !important;
-        margin: 4mm auto !important;
-        page-break-after: always !important;
-        break-after: page !important;
-      }
-
-      body.print-a6-portrait .print-ficha {
-        width: 97mm !important;
-        height: 140mm !important;
-        padding: 5mm 6mm !important;
-        margin: 4mm auto !important;
-        page-break-after: always !important;
-        break-after: page !important;
-      }
-
-      body.print-a6-landscape .print-ficha:last-child,
-      body.print-a6-portrait .print-ficha:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
-      }
-
-      body.print-a4-grid .print-sheet {
-        width: 289mm !important;
-        height: 202mm !important;
-        display: grid !important;
-        grid-template-columns: repeat(2, 1fr) !important;
-        grid-template-rows: repeat(2, 1fr) !important;
-        gap: 0 !important;
-        margin: 0 auto !important;
-        box-sizing: border-box !important;
-        page-break-after: always !important;
-        break-after: page !important;
-        overflow: hidden !important;
-      }
-
-      body.print-a4-grid .print-sheet:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
-      }
-
-      body.print-a4-grid .print-cell {
-        box-sizing: border-box !important;
-        padding: 3mm !important;
-        border: 0.25mm dashed #94A3B8 !important;
-        display: flex !important;
-        align-items: stretch !important;
-        justify-content: stretch !important;
-        overflow: hidden !important;
-      }
-
-      body.print-a4-grid .print-ficha {
+      #print-sheet-area {
+        position: static !important;
         width: 100% !important;
-        height: 100% !important;
-        padding: 5mm 6mm !important;
+        background: #FFFFFF !important;
+        padding: 0 !important;
         margin: 0 !important;
-        border: 0.35mm solid #334E68 !important;
-        border-radius: 1.5mm !important;
-        overflow: hidden !important;
-        page-break-after: auto !important;
-        break-after: auto !important;
+        overflow: visible !important;
       }
-
-      body.print-a4-grid .print-ficha-title { font-size: 10.5pt !important; margin-bottom: 2mm !important; }
-      body.print-a4-grid .print-ficha-body { font-size: 8.8pt !important; line-height: 1.38 !important; }
-      body.print-a4-grid .print-ficha-footer { font-size: 7.2pt !important; padding-top: 1.5mm !important; margin-top: 2mm !important; }
-    }
-  </style>
-  <style id="dynamic-page-style">
-    @page {
-      size: A4 landscape;
-      margin: 4mm;
+      #labels-preview-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, 50mm) !important;
+        gap: 0 !important;
+        justify-content: center !important;
+        border: none !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+      .holder-zone {
+        overflow: visible !important;
+      }
     }
   </style>
 </head>
-<body class="font-sans antialiased min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
-  <div id="app-shell" class="flex-1 flex flex-col max-w-2xl w-full mx-auto pb-24">
+  <!-- Barra de aviso / errores -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full px-4 pointer-events-none"></div>
 
-    <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b border-rule px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-lg bg-slatebrand text-white flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
-            <path d="M3 10h18M7 14h6M7 17h4"></path>
+  <!-- Cabecera -->
+  <header class="border-b border-[#E5DEC9] bg-[#FAF7F0]/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-full bg-[#182126] text-[#E6C587] flex items-center justify-center shadow-sm shrink-0 border border-[#8C6226]/40">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="6" stroke-dasharray="2 2"/>
+            <path d="M12 8v8M9.5 10.5h5M9.5 13.5h5"/>
           </svg>
         </div>
-        <div class="min-w-0">
-          <h1 class="text-base font-bold text-ink leading-tight truncate">Fichas de Lectura</h1>
-          <p id="sync-status-label" class="text-[11px] text-muted leading-tight truncate">A6 · 148 × 105 mm · Local</p>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-serif-display text-2xl sm:text-3xl font-bold tracking-tight text-[#182126]">Gabinete Numismático</h1>
+            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#F3EAD8] text-[#8C6226] border border-[#DFCDAE]">Catálogo Histórico</span>
+            <button id="auth-status-badge" onclick="openAuthModal()" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#EFECE3] text-[#4C565C] border border-[#D7CEB8] hover:border-[#8C6226] transition">
+              <span id="auth-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="auth-status-text">Conectando...</span>
+            </button>
+          </div>
+          <p class="text-xs sm:text-sm text-[#5C666C]">Colección curatorial de moneda antigua, medieval y moderna</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-auth" type="button" class="text-xs font-semibold text-white bg-slatebrand hover:bg-slate-800 active:scale-95 transition px-3 py-1.5 rounded-lg shadow-sm">
-          Entrar
-        </button>
-        <button id="btn-new-top" type="button" class="text-xs font-semibold text-slatebrand bg-white border border-rule hover:bg-gray-50 active:scale-95 transition px-3 py-1.5 rounded-lg flex items-center gap-1 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openLabelsModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#F3EAD8] border border-[#DFCDAE] text-[#8C6226] hover:bg-[#E8D9BC] transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M12 5v14M5 12h14"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
           </svg>
-          Nueva
+          <span>Etiquetas 50 mm</span>
+          <span id="selected-labels-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-[#8C6226] text-white text-[11px]">0</span>
         </button>
-      </div>
-    </header>
 
-    <div class="px-4 pt-3">
-      <div class="grid grid-cols-2 bg-rule/50 p-1 rounded-xl gap-1">
-        <button id="tab-editor" type="button" class="tab-btn py-2 text-sm font-semibold rounded-lg bg-white text-slatebrand shadow-sm transition">
-          Editor y Vista Previa
+        <button onclick="openAuthModal()" id="btn-auth-header" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#FFFDF9] border border-[#DCD3BC] text-[#182126] hover:bg-[#F5EFE2] transition">
+          <svg class="w-4 h-4 text-[#8C6226]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+          </svg>
+          <span id="btn-auth-label">Iniciar sesión</span>
         </button>
-        <button id="tab-list" type="button" class="tab-btn py-2 text-sm font-medium rounded-lg text-muted hover:text-ink transition flex items-center justify-center gap-1.5">
-          Mis fichas
-          <span id="badge-count" class="text-[11px] bg-slatebrand/10 text-slatebrand px-1.5 py-0.5 rounded-full font-semibold">0</span>
+
+        <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#FFFDF9] border border-[#DCD3BC] text-[#182126] hover:bg-[#F5EFE2] transition cursor-pointer">
+          <svg class="w-4 h-4 text-[#8C6226]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          <span>Importar CSV</span>
+          <input type="file" id="csv-import-input" accept=".csv,text/csv" class="hidden" onchange="handleCSVImport(event)" />
+        </label>
+
+        <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#FFFDF9] border border-[#DCD3BC] text-[#182126] hover:bg-[#F5EFE2] transition">
+          <svg class="w-4 h-4 text-[#8C6226]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span>Exportar CSV</span>
+        </button>
+
+        <button onclick="openCoinModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#8C6226] text-white hover:bg-[#734F1D] shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          <span>Nueva Moneda</span>
         </button>
       </div>
     </div>
+  </header>
 
-    <main class="px-4 py-4 flex-1">
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
 
-      <!-- VISTA 1: EDITOR -->
-      <section id="view-editor" class="fade-in space-y-5">
+    <!-- Tarjetas de resumen -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card-surface rounded-2xl p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#5C666C]">Total del Gabinete</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="stat-total" class="font-serif-display text-3xl font-bold text-[#182126]">0</span>
+          <span id="stat-with-photos" class="text-xs text-[#8C6226] font-medium">0 con fotos</span>
+        </div>
+        <div class="mt-1 text-xs text-[#5C666C]">Piezas catalogadas</div>
+      </div>
 
-        <div class="bg-card border border-rule rounded-2xl p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-muted">Captura de texto</h2>
-            <span class="text-[11px] text-accent font-medium">OCR en español local</span>
+      <div class="card-surface rounded-2xl p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#5C666C]">Períodos</div>
+        <div class="mt-1 font-serif-display text-3xl font-bold text-[#182126]" id="stat-periods">0</div>
+        <div class="mt-1 text-xs text-[#5C666C] truncate" id="stat-top-period">Mayor: —</div>
+      </div>
+
+      <div class="card-surface rounded-2xl p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#5C666C]">Cecas</div>
+        <div class="mt-1 font-serif-display text-3xl font-bold text-[#182126]" id="stat-mints">0</div>
+        <div class="mt-1 text-xs text-[#5C666C] truncate" id="stat-top-mint">Principal: —</div>
+      </div>
+
+      <div class="card-surface rounded-2xl p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[#5C666C]">Metales principales</div>
+        <div id="stat-metals" class="mt-2 flex flex-wrap gap-1.5">
+          <span class="text-xs text-[#5C666C]">Sin datos</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de búsqueda y filtros -->
+    <section class="card-surface rounded-2xl p-4 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+        <div class="relative sm:col-span-2 lg:col-span-2">
+          <svg class="w-4 h-4 text-[#7D858A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="Buscar por #, identificación, leyenda, ubicación..." oninput="applyFilters()" class="input-warm w-full pl-9 pr-3 py-2 rounded-xl text-sm" />
+        </div>
+
+        <select id="filter-periodo" onchange="applyFilters()" class="input-warm px-3 py-2 rounded-xl text-sm">
+          <option value="">Todos los períodos</option>
+        </select>
+
+        <select id="filter-fecha" onchange="applyFilters()" class="input-warm px-3 py-2 rounded-xl text-sm">
+          <option value="">Todas las fechas</option>
+        </select>
+
+        <select id="filter-tipo" onchange="applyFilters()" class="input-warm px-3 py-2 rounded-xl text-sm">
+          <option value="">Todos los tipos/valores</option>
+        </select>
+
+        <select id="filter-ceca" onchange="applyFilters()" class="input-warm px-3 py-2 rounded-xl text-sm">
+          <option value="">Todas las cecas</option>
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[#EFE8D6]">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="results-counter" class="text-xs sm:text-sm text-[#5C666C]">Mostrando 0 fichas del gabinete</span>
+          <button type="button" onclick="selectAllVisibleForLabels()" class="text-xs px-2.5 py-1 rounded-lg border border-[#DCD3BC] bg-[#FAF7F0] text-[#3B4347] hover:border-[#8C6226] transition">
+            Seleccionar visibles para etiquetas
+          </button>
+          <button type="button" id="clear-labels-sel-btn" onclick="clearLabelSelection()" class="hidden text-xs px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 transition">
+            Limpiar selección
+          </button>
+          <div id="active-filter-chips" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="sort-select" onchange="applyFilters()" class="input-warm px-3 py-1.5 rounded-xl text-xs sm:text-sm">
+            <option value="num_asc"># Colección (001 → 999)</option>
+            <option value="num_desc"># Colección (999 → 001)</option>
+            <option value="pais_asc">País / Contexto (A → Z)</option>
+            <option value="periodo_asc">Período (A → Z)</option>
+            <option value="recent">Más recientes primero</option>
+          </select>
+
+          <div class="inline-flex rounded-xl border border-[#DCD3BC] bg-[#FAF7F0] p-0.5">
+            <button id="view-cards-btn" onclick="setViewMode('cards')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#FFFDF9] text-[#182126] shadow-sm transition">
+              Fichas
+            </button>
+            <button id="view-table-btn" onclick="setViewMode('table')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-[#5C666C] hover:text-[#182126] transition">
+              Tabla
+            </button>
           </div>
+        </div>
+      </div>
+    </section>
 
-          <input id="ocr-gallery-input" type="file" accept="image/*" class="hidden">
-          <input id="ocr-camera-input" type="file" accept="image/*" capture="environment" class="hidden">
+    <!-- Contenedor de resultados -->
+    <section id="coins-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></section>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <button id="btn-import-ocr" type="button" class="w-full py-3 px-3 rounded-xl bg-slatebrand hover:bg-slate-800 active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                <path d="M21 15l-5-5L5 21"></path>
-              </svg>
-              Importar foto
-            </button>
+    <section id="coins-table-container" class="hidden card-surface rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-[#F5EFE2] border-b border-[#E5DEC9] text-xs uppercase tracking-wider text-[#5C666C]">
+              <th class="py-3 px-3 w-9 text-center">Etiq.</th>
+              <th class="py-3 px-4">#</th>
+              <th class="py-3 px-4">Miniaturas</th>
+              <th class="py-3 px-4">Identificación / Contexto</th>
+              <th class="py-3 px-4">Período / Fecha</th>
+              <th class="py-3 px-4">Tipo / Ceca</th>
+              <th class="py-3 px-4">Conservación / Ubicación</th>
+              <th class="py-3 px-4 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="coins-table-body" class="divide-y divide-[#EFE8D6]"></tbody>
+        </table>
+      </div>
+    </section>
 
-            <button id="btn-scan-ocr" type="button" class="w-full py-3 px-3 rounded-xl bg-slatebrand/90 hover:bg-slate-800 active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                <circle cx="12" cy="13" r="4"></circle>
-              </svg>
-              Cámara
-            </button>
+    <!-- Estado vacío -->
+    <section id="empty-state" class="hidden card-surface rounded-2xl p-10 text-center space-y-3">
+      <div class="w-12 h-12 rounded-full bg-[#F3EAD8] text-[#8C6226] mx-auto flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M9 12h6M12 9v6"/>
+        </svg>
+      </div>
+      <h3 class="font-serif-display text-2xl font-bold text-[#182126]">No hay monedas que coincidan</h3>
+      <p class="text-sm text-[#5C666C] max-w-md mx-auto">Prueba a limpiar los filtros actuales, importa tu archivo CSV o añade una nueva pieza al catálogo.</p>
+      <div class="pt-2 flex justify-center gap-2">
+        <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl text-xs font-medium border border-[#DCD3BC] bg-[#FFFDF9] hover:bg-[#F5EFE2]">Limpiar filtros</button>
+        <button onclick="openCoinModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#8C6226] text-white hover:bg-[#734F1D]">Añadir moneda</button>
+      </div>
+    </section>
+  </main>
 
-            <button id="btn-paste-clipboard" type="button" class="w-full py-3 px-3 rounded-xl bg-white hover:bg-gray-50 active:scale-[0.98] text-slatebrand border border-rule font-semibold text-sm flex items-center justify-center gap-2 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              Pegar
-            </button>
-          </div>
+  <!-- MODAL: Gestor de Etiquetas Estándar (50 mm de ancho) -->
+  <div id="labels-modal" class="fixed inset-0 z-40 hidden bg-[#182126]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#FAF7F0] border border-[#DCD3BC] rounded-2xl max-w-6xl w-full max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#E5DEC9] bg-[#FFFDF9] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-serif-display text-2xl font-bold text-[#182126]">Gestor de Etiquetas · Formato 50 mm de ancho</h2>
+          <p class="text-xs text-[#5C666C]">Bloques superior e inferior optimizados sin recorte circular · 3 columnas por hoja A4</p>
+        </div>
 
-          <div id="ocr-progress-box" class="hidden pt-1 space-y-1.5">
-            <div class="flex justify-between text-xs font-medium text-slatebrand">
-              <span id="ocr-status-text">Preparando motor OCR...</span>
-              <span id="ocr-percent-text">0%</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#8C6226] text-white hover:bg-[#734F1D] shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-2 0H8v4h8v-4z"/>
+            </svg>
+            <span>Imprimir / Guardar PDF</span>
+          </button>
+          <button type="button" onclick="closeLabelsModal()" class="w-9 h-9 rounded-full border border-[#DCD3BC] flex items-center justify-center text-[#5C666C] hover:text-[#182126] hover:bg-[#F5EFE2]">✕</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <!-- Panel izquierdo de configuración -->
+        <aside class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#E5DEC9] bg-[#FFFDF9] p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-5">
+
+          <!-- 1. Selección de monedas -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#8C6226]">1. Monedas a etiquetar</span>
+              <span id="labels-count-indicator" class="text-xs font-semibold text-[#182126]">0 seleccionadas</span>
             </div>
-            <div class="w-full bg-rule/70 rounded-full h-2 overflow-hidden">
-              <div id="ocr-progress-bar" class="bg-accent h-2 rounded-full transition-all duration-200" style="width: 0%"></div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setLabelsSource('selected')" id="src-selected-btn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#8C6226] text-white">Marcadas</button>
+              <button type="button" onclick="setLabelsSource('filtered')" id="src-filtered-btn" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-[#DCD3BC] bg-[#FAF7F0] text-[#182126]">Filtradas actuales</button>
+              <button type="button" onclick="setLabelsSource('all')" id="src-all-btn" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-[#DCD3BC] bg-[#FAF7F0] text-[#182126]">Todo el gabinete</button>
+            </div>
+            <div id="labels-coin-checklist" class="max-h-36 overflow-y-auto custom-scrollbar border border-[#E5DEC9] rounded-xl p-2 bg-[#FAF7F0] space-y-1 text-xs"></div>
+          </div>
+
+          <!-- 2. Aprovechamiento del bloque y distribución -->
+          <div class="space-y-2.5 pt-3 border-t border-[#EFE8D6]">
+            <span class="block text-xs font-bold uppercase tracking-wider text-[#8C6226]">2. Modelo / Aprovechamiento de altura</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Alto de bloque (modelo)</label>
+                <select id="lbl-height-mm" onchange="renderLabelsPreview()" class="input-warm w-full px-2.5 py-1.5 rounded-lg text-xs">
+                  <option value="auto" selected>Compacto automático (máx. ahorro)</option>
+                  <option value="22">22 mm (cartón hueco ~30–40 mm)</option>
+                  <option value="26">26 mm (cartón hueco ~25–30 mm)</option>
+                  <option value="30">30 mm (cartón hueco ~20–25 mm)</option>
+                  <option value="34">34 mm (cartón hueco ~15–20 mm)</option>
+                  <option value="50">50 mm (tira completa 50×50 mm)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Posición leyendas</label>
+                <select id="lbl-legends-pos" onchange="renderLabelsPreview()" class="input-warm w-full px-2.5 py-1.5 rounded-lg text-xs">
+                  <option value="bottom" selected>Abajo</option>
+                  <option value="top">Arriba</option>
+                  <option value="split">Anv. arriba / Rev. abajo</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-3 pt-0.5">
+              <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
+                <input type="checkbox" id="lbl-show-divider" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
+                <span>Separador sup./inf.</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
+                <input type="checkbox" id="lbl-show-cutborder" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
+                <span>Línea guía de corte</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 3. Tipografía -->
+          <div class="space-y-2.5 pt-3 border-t border-[#EFE8D6]">
+            <span class="block text-xs font-bold uppercase tracking-wider text-[#8C6226]">3. Tipografía y estilo</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Fuente</label>
+                <select id="lbl-font-family" onchange="renderLabelsPreview()" class="input-warm w-full px-2.5 py-1.5 rounded-lg text-xs">
+                  <option value="'Plus Jakarta Sans', sans-serif">Moderna (Sans)</option>
+                  <option value="'Cormorant Garamond', Georgia, serif">Clásica (Serifa)</option>
+                  <option value="'JetBrains Mono', monospace">Técnica (Mono)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Tamaño base (<span id="lbl-size-val">7.5</span> pt)</label>
+                <input id="lbl-font-size" type="range" min="6" max="10" step="0.5" value="7.5" oninput="document.getElementById('lbl-size-val').textContent=this.value; renderLabelsPreview()" class="w-full accent-[#8C6226]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-[#3B4347] mb-1">Alineación</label>
+                <select id="lbl-align" onchange="renderLabelsPreview()" class="input-warm w-full px-2.5 py-1.5 rounded-lg text-xs">
+                  <option value="center">Centrada</option>
+                  <option value="left">Izquierda</option>
+                </select>
+              </div>
+              <div class="flex flex-col justify-end gap-1.5 pb-1">
+                <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
+                  <input type="checkbox" id="lbl-bold-title" checked onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
+                  <span>Título en negrita</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs text-[#3B4347] cursor-pointer">
+                  <input type="checkbox" id="lbl-uppercase-top" onchange="renderLabelsPreview()" class="accent-[#8C6226]" />
+                  <span>Cabecera MAYÚSCULAS</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Campos incluidos -->
+          <div class="space-y-2 pt-3 border-t border-[#EFE8D6]">
+            <span class="block text-xs font-bold uppercase tracking-wider text-[#8C6226]">4. Campos a mostrar</span>
+            <div class="grid grid-cols-2 gap-1.5 text-xs text-[#3B4347]">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="num_coleccion" checked onchange="renderLabelsPreview()"> # Colección</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="identificacion" checked onchange="renderLabelsPreview()"> Identificación</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="periodo" checked onchange="renderLabelsPreview()"> Período</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="fecha" checked onchange="renderLabelsPreview()"> Fecha</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="tipo_valor" checked onchange="renderLabelsPreview()"> Tipo / Valor</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="variante" checked onchange="renderLabelsPreview()"> Variante</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="ceca" checked onchange="renderLabelsPreview()"> Ceca</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="leyenda_anverso" checked onchange="renderLabelsPreview()"> Leyenda anverso</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="leyenda_reverso" checked onchange="renderLabelsPreview()"> Leyenda reverso</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="lbl-field-chk accent-[#8C6226]" value="referencias" checked onchange="renderLabelsPreview()"> Referencias</label>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Vista previa imprimible A4 -->
+        <div id="print-sheet-area" class="lg:col-span-8 p-5 overflow-y-auto custom-scrollbar bg-[#EDE6D6]/70 flex flex-col items-center">
+          <div class="mb-3 text-[11px] text-[#5C666C] text-center print:hidden">
+            Consejo de impresión: selecciona <strong>Escala: 100%</strong> para que el ancho sea exactamente de <strong>50 mm</strong>.
+          </div>
+          <div id="labels-preview-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 bg-white p-4 rounded-xl shadow-sm border border-[#DCD3BC]"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Nueva / Editar / Duplicar Moneda -->
+  <div id="coin-modal" class="fixed inset-0 z-40 hidden bg-[#182126]/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#FAF7F0] border border-[#DCD3BC] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#E5DEC9] bg-[#FFFDF9] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 id="coin-modal-title" class="font-serif-display text-2xl font-bold text-[#182126]">Nueva Ficha Numismática</h2>
+          <p class="text-xs text-[#5C666C]">Completa los datos descriptivos, metrológicos e imágenes de anverso y reverso</p>
+        </div>
+
+        <div class="flex items-center gap-2 self-end sm:self-auto">
+          <a href="https://www.acsearch.info/" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#F3EAD8] text-[#8C6226] border border-[#DFCDAE] hover:bg-[#E8D9BC] transition">
+            <span>acsearch.info</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+            </svg>
+          </a>
+
+          <a href="https://www.numisbids.com/" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#F3EAD8] text-[#8C6226] border border-[#DFCDAE] hover:bg-[#E8D9BC] transition">
+            <span>NumisBids</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+            </svg>
+          </a>
+
+          <button type="button" onclick="closeCoinModal()" class="w-9 h-9 rounded-full border border-[#DCD3BC] flex items-center justify-center text-[#5C666C] hover:text-[#182126] hover:bg-[#F5EFE2]">✕</button>
+        </div>
+      </div>
+
+      <form id="coin-form" onsubmit="handleSaveCoin(event)" class="p-6 overflow-y-auto custom-scrollbar space-y-5 flex-1">
+        <input type="hidden" id="field-id" />
+
+        <!-- Identificación básica -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1"># Colección *</label>
+            <input id="field-num_coleccion" type="number" required placeholder="Ej. 155" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Identificación / Título de la pieza *</label>
+            <input id="field-identificacion" type="text" required placeholder="Ej. Denario de Augusto · Ceca de Emerita" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">País / Contexto *</label>
+            <input id="field-pais_contexto" type="text" required placeholder="Ej. Imperio Romano" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Período / Reinado</label>
+            <input id="field-periodo" type="text" placeholder="Ej. Alto Imperio · Augusto" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Fecha / Cronología</label>
+            <input id="field-fecha" type="text" placeholder="Ej. 27 a.C. - 14 d.C." class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Tipo o Valor</label>
+            <input id="field-tipo_valor" type="text" placeholder="Ej. Denario, As, Maravedí..." class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Variante</label>
+            <input id="field-variante" type="text" placeholder="Ej. Busto laureado a derecha" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Ceca</label>
+            <input id="field-ceca" type="text" placeholder="Ej. Roma, Segovia, Emerita..." class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <!-- Metrología, conservación y ubicación -->
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Material / Técnica</label>
+            <input id="field-material_tecnica" type="text" placeholder="Ej. Plata, Vellón, Cobre..." class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Peso (g)</label>
+            <input id="field-peso" type="text" placeholder="Ej. 3,78 g" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Medida (mm)</label>
+            <input id="field-medida" type="text" placeholder="Ej. 19 mm" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Estado Conservación</label>
+            <input id="field-estado_conservacion" list="conservacion-options" type="text" placeholder="Ej. MBC+, EBC..." class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+            <datalist id="conservacion-options">
+              <option value="SC (Sin Circular)"></option>
+              <option value="EBC+ (Excelente Buena Conservación +)"></option>
+              <option value="EBC (Excelente Buena Conservación)"></option>
+              <option value="EBC-"></option>
+              <option value="MBC+ (Muy Buena Conservación +)"></option>
+              <option value="MBC (Muy Buena Conservación)"></option>
+              <option value="MBC-"></option>
+              <option value="BC+ (Buena Conservación +)"></option>
+              <option value="BC (Buena Conservación)"></option>
+              <option value="RC (Regular Conservación)"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Ubicación</label>
+            <input id="field-ubicacion" type="text" placeholder="Ej. Bandeja 2 · Casilla 14" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <!-- Imágenes Anverso y Reverso -->
+        <div class="p-4 rounded-2xl bg-[#FFFDF9] border border-[#E5DEC9] space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#8C6226]">Imágenes de la pieza (URLs directas)</span>
+            <span class="text-[11px] text-[#5C666C]">Vista previa automática al pegar enlace</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <label class="block text-xs font-semibold text-[#3B4347]">URL Imagen Anverso</label>
+              <input id="field-imagen_anverso_url" type="url" oninput="updateFormImagePreviews()" placeholder="https://.../anverso.jpg" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+              <div id="preview-anverso-box" class="hidden items-center gap-3 p-2 rounded-xl bg-[#FAF7F0] border border-[#E5DEC9]">
+                <img id="preview-anverso-img" src="" alt="Vista previa anverso" class="w-16 h-16 rounded-lg object-cover border border-[#DCD3BC] bg-white" onerror="this.parentElement.classList.add('hidden')" />
+                <span class="text-xs text-[#5C666C]">Vista previa del anverso</span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="block text-xs font-semibold text-[#3B4347]">URL Imagen Reverso</label>
+              <input id="field-imagen_reverso_url" type="url" oninput="updateFormImagePreviews()" placeholder="https://.../reverso.jpg" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+              <div id="preview-reverso-box" class="hidden items-center gap-3 p-2 rounded-xl bg-[#FAF7F0] border border-[#E5DEC9]">
+                <img id="preview-reverso-img" src="" alt="Vista previa reverso" class="w-16 h-16 rounded-lg object-cover border border-[#DCD3BC] bg-white" onerror="this.parentElement.classList.add('hidden')" />
+                <span class="text-xs text-[#5C666C]">Vista previa del reverso</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <form id="ficha-form" class="bg-card border border-rule rounded-2xl p-4 shadow-sm space-y-4">
-          <div class="flex items-center justify-between border-b border-rule/60 pb-2">
-            <h2 id="form-mode-label" class="text-sm font-bold text-ink">Nueva ficha</h2>
-            <span id="editing-badge" class="hidden text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Editando</span>
-          </div>
-
-          <div>
-            <label for="field-titulo" class="block text-xs font-semibold text-slatebrand mb-1">Título de la ficha</label>
-            <input id="field-titulo" type="text" placeholder="Ej.: Sobre la lectura lenta" class="w-full px-3.5 py-2.5 rounded-xl border border-rule bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand transition">
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label for="field-texto" class="block text-xs font-semibold text-slatebrand">Texto</label>
-              <span id="char-count" class="text-[11px] text-muted">0 caracteres</span>
-            </div>
-            <textarea id="field-texto" rows="5" placeholder="Escribe, pega o extrae aquí el texto de una foto..." class="w-full px-3.5 py-2.5 rounded-xl border border-rule bg-white text-ink font-serif text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand transition resize-y"></textarea>
-          </div>
-
-          <div>
-            <label for="field-obra" class="block text-xs font-semibold text-slatebrand mb-1">Título de la obra</label>
-            <input id="field-obra" type="text" placeholder="Ej.: Fortunata y Jacinta" class="w-full px-3.5 py-2.5 rounded-xl border border-rule bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand transition">
-          </div>
-
-          <div>
-            <label for="field-autor" class="block text-xs font-semibold text-slatebrand mb-1">Autor</label>
-            <input id="field-autor" type="text" placeholder="Ej.: Benito Pérez Galdós" class="w-full px-3.5 py-2.5 rounded-xl border border-rule bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand transition">
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
+        <!-- Anverso y Reverso descriptivos -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-2.5">
             <div>
-              <label for="field-pagina" class="block text-xs font-semibold text-slatebrand mb-1">Página</label>
-              <input id="field-pagina" type="text" placeholder="Ej.: 87" class="w-full px-3.5 py-2.5 rounded-xl border border-rule bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand transition">
+              <label class="block text-xs font-semibold text-[#3B4347] mb-1">Descripción Anverso</label>
+              <textarea id="field-anverso" rows="2" placeholder="Tipo iconográfico del anverso..." class="input-warm w-full px-3 py-2 rounded-xl text-sm"></textarea>
             </div>
             <div>
-              <label for="field-fecha" class="block text-xs font-semibold text-slatebrand mb-1">Fecha (automática)</label>
-              <input id="field-fecha" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-rule bg-white text-ink text-sm focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand transition">
+              <label class="block text-xs font-semibold text-[#3B4347] mb-1">Leyenda Anverso</label>
+              <input id="field-leyenda_anverso" type="text" placeholder="Ej. CAESAR AVGVSTVS" class="input-warm w-full px-3 py-2 rounded-xl text-sm font-mono" />
             </div>
           </div>
 
-          <div class="pt-2 flex flex-wrap gap-2">
-            <button type="submit" id="btn-save" class="flex-1 min-w-[140px] py-3 px-4 rounded-xl bg-accent hover:bg-[#9c6d42] active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
-              Guardar ficha
-            </button>
-            <button type="button" id="btn-duplicate-editor" class="py-3 px-3.5 rounded-xl bg-slatebrand/10 hover:bg-slatebrand/20 active:scale-[0.98] text-slatebrand font-semibold text-sm transition">
-              Duplicar
-            </button>
-            <button type="button" id="btn-clear" class="py-3 px-3.5 rounded-xl bg-white hover:bg-gray-50 active:scale-[0.98] text-muted border border-rule font-medium text-sm transition">
-              Limpiar
-            </button>
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-[#3B4347] mb-1">Descripción Reverso</label>
+              <textarea id="field-reverso" rows="2" placeholder="Tipo iconográfico del reverso..." class="input-warm w-full px-3 py-2 rounded-xl text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#3B4347] mb-1">Leyenda Reverso</label>
+              <input id="field-leyenda_reverso" type="text" placeholder="Ej. OB CIVIS SERVATOS" class="input-warm w-full px-3 py-2 rounded-xl text-sm font-mono" />
+            </div>
           </div>
+        </div>
+
+        <!-- Referencias, precio de adquisición y notas -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Referencias bibliográficas</label>
+            <input id="field-referencias" type="text" placeholder="Ej. RIC I 37a; Calicó 198" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Precio de adquisición</label>
+            <input id="field-precio_adquisicion" type="text" placeholder="Ej. 45 €" class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Notas / Procedencia</label>
+            <input id="field-notas" type="text" placeholder="Observaciones, procedencia, subasta..." class="input-warm w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-[#E5DEC9] flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeCoinModal()" class="px-4 py-2 rounded-xl text-sm font-medium border border-[#DCD3BC] bg-[#FFFDF9] text-[#182126] hover:bg-[#F5EFE2]">Cancelar</button>
+          <button type="submit" id="save-coin-btn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-[#8C6226] text-white hover:bg-[#734F1D] shadow-sm transition">Guardar Ficha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Detalle de Moneda -->
+  <div id="detail-modal" class="fixed inset-0 z-40 hidden bg-[#182126]/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#FAF7F0] border border-[#DCD3BC] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#E5DEC9] bg-[#FFFDF9] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span id="detail-num" class="px-2.5 py-1 rounded-lg bg-[#182126] text-[#E6C587] text-xs font-bold">#001</span>
+          <h2 id="detail-title" class="font-serif-display text-2xl font-bold text-[#182126]">Detalle</h2>
+        </div>
+        <button onclick="closeDetailModal()" class="w-9 h-9 rounded-full border border-[#DCD3BC] flex items-center justify-center text-[#5C666C] hover:text-[#182126] hover:bg-[#F5EFE2]">✕</button>
+      </div>
+
+      <div id="detail-body" class="p-6 overflow-y-auto custom-scrollbar space-y-5 flex-1"></div>
+
+      <div class="px-6 py-3.5 border-t border-[#E5DEC9] bg-[#FFFDF9] flex flex-wrap items-center justify-between gap-2">
+        <button id="detail-delete-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition">Eliminar ficha</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="detail-duplicate-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#FFFDF9] text-[#182126] border border-[#DCD3BC] hover:bg-[#F5EFE2]">Duplicar ficha</button>
+          <button id="detail-label-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F3EAD8] text-[#8C6226] border border-[#DFCDAE] hover:bg-[#E8D9BC]">Etiqueta 50 mm</button>
+          <button onclick="closeDetailModal()" class="px-4 py-2 rounded-xl text-xs font-medium border border-[#DCD3BC] bg-[#FFFDF9] hover:bg-[#F5EFE2]">Cerrar</button>
+          <button id="detail-edit-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#8C6226] text-white hover:bg-[#734F1D]">Editar ficha</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Sesión Supabase (solo correo y contraseña) -->
+  <div id="auth-modal" class="fixed inset-0 z-40 hidden bg-[#182126]/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#FAF7F0] border border-[#DCD3BC] rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#E5DEC9] bg-[#FFFDF9] flex items-center justify-between">
+        <div>
+          <h2 class="font-serif-display text-2xl font-bold text-[#182126]">Sincronización Supabase</h2>
+          <p class="text-xs text-[#5C666C]">Tabla <code class="text-[#8C6226]">monedas_historicas</code> · Acceso directo</p>
+        </div>
+        <button onclick="closeAuthModal()" class="w-9 h-9 rounded-full border border-[#DCD3BC] flex items-center justify-center text-[#5C666C] hover:text-[#182126] hover:bg-[#F5EFE2]">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div id="auth-modal-feedback" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+
+        <form id="login-form" onsubmit="handleSupabaseLogin(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Correo electrónico</label>
+            <input id="login-email" type="email" required placeholder="tu-correo@ejemplo.com" class="input-warm w-full px-3.5 py-2.5 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#3B4347] mb-1">Contraseña</label>
+            <input id="login-password" type="password" required placeholder="••••••••" class="input-warm w-full px-3.5 py-2.5 rounded-xl text-sm" />
+          </div>
+          <button type="submit" id="login-submit-btn" class="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#8C6226] text-white hover:bg-[#734F1D] shadow-sm transition">
+            Iniciar sesión y sincronizar
+          </button>
         </form>
 
-        <div class="space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <h2 class="text-xs font-bold uppercase tracking-wider text-muted">Vista previa de ficha (A6)</h2>
-              <span id="split-hint" class="hidden text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full"></span>
-            </div>
-            <div class="inline-flex bg-rule/50 p-0.5 rounded-lg text-[11px] font-semibold">
-              <button type="button" id="btn-orient-land" class="px-2.5 py-1 rounded-md bg-white text-slatebrand shadow-sm transition">
-                Horizontal (148×105)
-              </button>
-              <button type="button" id="btn-orient-port" class="px-2.5 py-1 rounded-md text-muted hover:text-ink transition">
-                Vertical (105×148)
-              </button>
-            </div>
+        <div id="logged-in-panel" class="hidden space-y-3.5">
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-1">
+            <div class="font-semibold">Sesión activa y sincronizada</div>
+            <div>Usuario: <span id="logged-user-email" class="font-mono font-semibold"></span></div>
           </div>
 
-          <div id="preview-card-wrapper" class="flex justify-center">
-            <article id="live-preview-card" class="ficha-paper rounded-xl p-5 flex flex-col justify-between transition-all duration-300 w-full aspect-[148/105]">
-              <div>
-                <h3 id="prev-titulo" class="ficha-header-rule pb-2 mb-3 text-base font-bold text-ink leading-snug">
-                  Título de la ficha
-                </h3>
-                <p id="prev-texto" class="font-serif text-sm text-ink/90 leading-relaxed whitespace-pre-wrap break-words">
-                  El texto que escribas, pegues o extraigas de una foto aparecerá aquí con formato de ficha A6.
-                </p>
-              </div>
-              <footer class="border-t border-rule pt-2.5 mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slatebrand font-medium">
-                <div class="flex flex-wrap items-center gap-x-2">
-                  <span id="prev-obra" class="italic font-semibold">Título de la obra</span>
-                  <span id="prev-sep-autor" class="text-rule">•</span>
-                  <span id="prev-autor">Autor</span>
-                </div>
-                <div class="flex items-center gap-2 text-muted">
-                  <span id="prev-pagina">pág. —</span>
-                  <span>|</span>
-                  <span id="prev-fecha">28/12/2026</span>
-                </div>
-              </footer>
-            </article>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            <button type="button" id="btn-print-a4" class="w-full py-3 px-4 rounded-xl bg-slatebrand hover:bg-slate-800 active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
-              PDF / Imprimir (4 en A4 horizontal)
-            </button>
-            <button type="button" id="btn-print-a6" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-gray-50 active:scale-[0.98] text-slatebrand border border-rule font-semibold text-sm flex items-center justify-center gap-2 transition">
-              Imprimir ficha suelta (A6)
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- VISTA 2: MIS FICHAS -->
-      <section id="view-list" class="hidden fade-in space-y-4">
-        <div class="relative">
-          <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="M21 21l-4.35-4.35"></path>
-          </svg>
-          <input id="search-input" type="search" placeholder="Buscar por título, texto, obra o autor..." class="w-full pl-10 pr-4 py-3 rounded-xl border border-rule bg-white text-sm text-ink focus:outline-none focus:ring-2 focus:ring-slatebrand/30 focus:border-slatebrand shadow-sm">
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-card border border-rule rounded-xl px-3.5 py-2.5">
-          <span class="text-xs font-medium text-muted">Copia de seguridad y nube</span>
           <div class="flex items-center gap-2">
-            <button type="button" id="btn-sync-now" class="text-xs font-semibold text-slatebrand bg-white border border-rule hover:bg-gray-50 px-3 py-1.5 rounded-lg transition">
-              Sincronizar
+            <button type="button" onclick="syncFromSupabase(true)" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-[#182126] text-white hover:bg-[#2A363D] transition">
+              Sincronizar ahora
             </button>
-            <button type="button" id="btn-export-json" class="text-xs font-semibold text-slatebrand bg-white border border-rule hover:bg-gray-50 px-3 py-1.5 rounded-lg transition">
-              Exportar JSON
-            </button>
-            <input id="import-json-input" type="file" accept=".json,application/json" class="hidden">
-            <button type="button" id="btn-import-json" class="text-xs font-semibold text-slatebrand bg-white border border-rule hover:bg-gray-50 px-3 py-1.5 rounded-lg transition">
-              Importar JSON
+            <button type="button" onclick="handleSupabaseLogout()" class="px-4 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition">
+              Cerrar sesión
             </button>
           </div>
         </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slatebrand/5 border border-slatebrand/15 rounded-xl px-3.5 py-2.5">
-          <div class="flex items-center gap-2">
-            <button type="button" id="btn-select-all" class="text-xs font-semibold text-slatebrand hover:underline">Seleccionar todas</button>
-            <span class="text-rule">|</span>
-            <button type="button" id="btn-select-none" class="text-xs font-medium text-muted hover:text-ink">Ninguna</button>
-            <span id="selected-count-badge" class="text-[11px] bg-white border border-rule text-slatebrand px-2 py-0.5 rounded-full font-semibold">0 marcadas</span>
-          </div>
-          <button type="button" id="btn-print-selected-a4" class="text-xs font-semibold text-white bg-slatebrand hover:bg-slate-800 px-3 py-1.5 rounded-lg transition shadow-sm">
-            PDF / Imprimir (4 en A4)
-          </button>
-        </div>
-
-        <div id="fichas-list-container" class="space-y-3"></div>
-      </section>
-
-    </main>
-  </div>
-
-  <div id="print-area"></div>
-  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- MODAL LOGIN SUPABASE -->
-  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <form id="auth-form" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3 fade-in">
-      <h3 class="text-base font-bold text-ink">Sincronizar con Supabase</h3>
-      <p class="text-xs text-muted">Inicia sesión con tu cuenta para compartir fichas entre dispositivos.</p>
-      <input id="auth-email" type="email" required placeholder="tu@correo.com" class="w-full px-3.5 py-2.5 rounded-xl border border-rule text-sm focus:outline-none focus:ring-2 focus:ring-slatebrand/30">
-      <input id="auth-password" type="password" required placeholder="Contraseña" class="w-full px-3.5 py-2.5 rounded-xl border border-rule text-sm focus:outline-none focus:ring-2 focus:ring-slatebrand/30">
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="auth-cancel" type="button" class="px-4 py-2 text-sm text-muted bg-gray-100 hover:bg-gray-200 rounded-xl transition">Cerrar</button>
-        <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-slatebrand hover:bg-slate-800 rounded-xl transition">Iniciar sesión</button>
-      </div>
-    </form>
-  </div>
-
-  <!-- MODAL CONFIRMACIÓN -->
-  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4 fade-in">
-      <h3 id="modal-title" class="text-base font-bold text-ink">Confirmar acción</h3>
-      <p id="modal-message" class="text-sm text-muted leading-relaxed"></p>
-      <div class="flex justify-end gap-2 pt-1">
-        <button id="modal-cancel" type="button" class="px-4 py-2 text-sm font-medium text-muted bg-gray-100 hover:bg-gray-200 rounded-xl transition">Cancelar</button>
-        <button id="modal-confirm" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition">Eliminar</button>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'fichas_lectura_v1';
+    // =========================================================================
+    // CONFIGURACIÓN FIJA DE SUPABASE
+    // =========================================================================
     const SUPABASE_URL = 'https://bhmpseoawxnmjwnirbak.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_mU0jWjD3yJEu3hKvBvSgaQ_2NkkDEjm';
-    const TABLE_NAME = 'fichas_lectura';
+    const TABLE_NAME = 'monedas_historicas';
+    const LOCAL_STORAGE_KEY = 'gabinete_numismatico_coins_v2';
 
-    const sb = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    let supabaseClient = null;
+    let currentSession = null;
+    let allCoins = [];
+    let filteredCoins = [];
+    let viewMode = 'cards';
+    let quickMetalFilter = '';
 
-    let currentUser = null;
-    let realtimeChannel = null;
+    // Selección para el Gestor de Etiquetas 50 mm
+    let selectedLabelNums = new Set();
+    let labelsSourceMode = 'selected';
 
-    const state = {
-      fichas: [],
-      editingId: null,
-      orientation: 'landscape',
-      searchQuery: '',
-      selectedIds: new Set()
-    };
-
-    const el = {
-      syncStatusLabel: document.getElementById('sync-status-label'),
-      btnAuth: document.getElementById('btn-auth'),
-      authModal: document.getElementById('auth-modal'),
-      authForm: document.getElementById('auth-form'),
-      authEmail: document.getElementById('auth-email'),
-      authPassword: document.getElementById('auth-password'),
-      authCancel: document.getElementById('auth-cancel'),
-      btnSyncNow: document.getElementById('btn-sync-now'),
-      tabEditor: document.getElementById('tab-editor'),
-      tabList: document.getElementById('tab-list'),
-      viewEditor: document.getElementById('view-editor'),
-      viewList: document.getElementById('view-list'),
-      badgeCount: document.getElementById('badge-count'),
-      btnNewTop: document.getElementById('btn-new-top'),
-      form: document.getElementById('ficha-form'),
-      formModeLabel: document.getElementById('form-mode-label'),
-      editingBadge: document.getElementById('editing-badge'),
-      titulo: document.getElementById('field-titulo'),
-      texto: document.getElementById('field-texto'),
-      obra: document.getElementById('field-obra'),
-      autor: document.getElementById('field-autor'),
-      pagina: document.getElementById('field-pagina'),
-      fecha: document.getElementById('field-fecha'),
-      charCount: document.getElementById('char-count'),
-      btnClear: document.getElementById('btn-clear'),
-      btnDuplicateEditor: document.getElementById('btn-duplicate-editor'),
-      galleryInput: document.getElementById('ocr-gallery-input'),
-      cameraInput: document.getElementById('ocr-camera-input'),
-      btnImportOcr: document.getElementById('btn-import-ocr'),
-      btnScanOcr: document.getElementById('btn-scan-ocr'),
-      btnPaste: document.getElementById('btn-paste-clipboard'),
-      ocrProgressBox: document.getElementById('ocr-progress-box'),
-      ocrStatusText: document.getElementById('ocr-status-text'),
-      ocrPercentText: document.getElementById('ocr-percent-text'),
-      ocrProgressBar: document.getElementById('ocr-progress-bar'),
-      splitHint: document.getElementById('split-hint'),
-      btnOrientLand: document.getElementById('btn-orient-land'),
-      btnOrientPort: document.getElementById('btn-orient-port'),
-      previewCard: document.getElementById('live-preview-card'),
-      prevTitulo: document.getElementById('prev-titulo'),
-      prevTexto: document.getElementById('prev-texto'),
-      prevObra: document.getElementById('prev-obra'),
-      prevAutor: document.getElementById('prev-autor'),
-      prevSepAutor: document.getElementById('prev-sep-autor'),
-      prevPagina: document.getElementById('prev-pagina'),
-      prevFecha: document.getElementById('prev-fecha'),
-      btnPrintA6: document.getElementById('btn-print-a6'),
-      btnPrintA4: document.getElementById('btn-print-a4'),
-      printArea: document.getElementById('print-area'),
-      dynamicPageStyle: document.getElementById('dynamic-page-style'),
-      searchInput: document.getElementById('search-input'),
-      listContainer: document.getElementById('fichas-list-container'),
-      btnExportJson: document.getElementById('btn-export-json'),
-      btnImportJson: document.getElementById('btn-import-json'),
-      importJsonInput: document.getElementById('import-json-input'),
-      btnSelectAll: document.getElementById('btn-select-all'),
-      btnSelectNone: document.getElementById('btn-select-none'),
-      selectedCountBadge: document.getElementById('selected-count-badge'),
-      btnPrintSelectedA4: document.getElementById('btn-print-selected-a4'),
-      toastContainer: document.getElementById('toast-container'),
-      modalOverlay: document.getElementById('modal-overlay'),
-      modalTitle: document.getElementById('modal-title'),
-      modalMessage: document.getElementById('modal-message'),
-      modalCancel: document.getElementById('modal-cancel'),
-      modalConfirm: document.getElementById('modal-confirm')
-    };
-
-    function getTodayISO() {
-      const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
-    }
-
-    function formatDateES(isoDate) {
-      if (!isoDate) return '';
-      const parts = isoDate.split('-');
-      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
-    }
-
-    function escapeHTML(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function showToast(message, type = 'info') {
-      const colors = {
-        success: 'bg-emerald-700 text-white',
-        error: 'bg-red-700 text-white',
-        info: 'bg-slatebrand text-white'
-      };
-      const div = document.createElement('div');
-      div.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg text-center fade-in`;
-      div.textContent = message;
-      el.toastContainer.appendChild(div);
-      setTimeout(() => {
-        div.style.opacity = '0';
-        div.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => div.remove(), 250);
-      }, 2800);
-    }
-
-    let pendingModalCallback = null;
-    function openConfirmModal(title, message, onConfirm) {
-      el.modalTitle.textContent = title;
-      el.modalMessage.textContent = message;
-      pendingModalCallback = onConfirm;
-      el.modalOverlay.classList.remove('hidden');
-    }
-
-    el.modalCancel.addEventListener('click', () => {
-      el.modalOverlay.classList.add('hidden');
-      pendingModalCallback = null;
+    // =========================================================================
+    // INICIALIZACIÓN AUTOMÁTICA
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      loadLocalCache();
+      renderAll();
+      await initSupabaseAuto();
     });
 
-    el.modalConfirm.addEventListener('click', () => {
-      el.modalOverlay.classList.add('hidden');
-      if (typeof pendingModalCallback === 'function') pendingModalCallback();
-      pendingModalCallback = null;
-    });
-
-    function updateAuthUI() {
-      if (currentUser) {
-        el.btnAuth.textContent = 'Salir';
-        el.syncStatusLabel.textContent = `A6 · Nube activa (${currentUser.email || 'sesión'})`;
-      } else {
-        el.btnAuth.textContent = 'Entrar';
-        el.syncStatusLabel.textContent = sb ? 'A6 · Local (sin sesión)' : 'A6 · Local';
-      }
-    }
-
-    function toRow(ficha, userId) {
-      return {
-        id: ficha.id,
-        user_id: userId,
-        titulo: ficha.titulo || 'Sin título',
-        texto: ficha.texto || '',
-        obra: ficha.obra || '',
-        autor: ficha.autor || '',
-        pagina: ficha.pagina || '',
-        fecha: ficha.fecha || getTodayISO(),
-        updated_at: ficha.updatedAt || Date.now()
-      };
-    }
-
-    function fromRow(row) {
-      return {
-        id: row.id,
-        titulo: row.titulo || 'Sin título',
-        texto: row.texto || '',
-        obra: row.obra || '',
-        autor: row.autor || '',
-        pagina: row.pagina || '',
-        fecha: row.fecha || getTodayISO(),
-        updatedAt: Number(row.updated_at) || Date.now()
-      };
-    }
-
-    function loadFichasLocal() {
+    async function initSupabaseAuto() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        state.fichas = Array.isArray(parsed) ? parsed : [];
-      } catch {
-        state.fichas = [];
-      }
-      updateBadge();
-    }
-
-    function saveFichasLocal() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.fichas));
-        updateBadge();
-      } catch {
-        showToast('Error al guardar en el navegador.', 'error');
-      }
-    }
-
-    async function syncFromSupabase() {
-      if (!sb || !currentUser) return;
-      const { data, error } = await sb
-        .from(TABLE_NAME)
-        .select('*')
-        .order('updated_at', { ascending: false });
-
-      if (error) {
-        showToast('Error al sincronizar con Supabase. Revisa la tabla fichas_lectura.', 'error');
-        return;
-      }
-
-      state.fichas = (data || []).map(fromRow);
-      saveFichasLocal();
-      if (!el.viewList.classList.contains('hidden')) renderList();
-    }
-
-    async function upsertFichaCloud(ficha) {
-      saveFichasLocal();
-      if (!sb || !currentUser) return;
-      const { error } = await sb
-        .from(TABLE_NAME)
-        .upsert(toRow(ficha, currentUser.id), { onConflict: 'id' });
-      if (error) showToast('Guardado local; error al subir a Supabase.', 'error');
-    }
-
-    async function deleteFichaCloud(id) {
-      saveFichasLocal();
-      if (!sb || !currentUser) return;
-      const { error } = await sb.from(TABLE_NAME).delete().eq('id', id);
-      if (error) showToast('Borrado local; error al borrar en Supabase.', 'error');
-    }
-
-    function subscribeRealtime() {
-      if (!sb || !currentUser) return;
-      if (realtimeChannel) sb.removeChannel(realtimeChannel);
-      realtimeChannel = sb
-        .channel('fichas-lectura-sync')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: TABLE_NAME, filter: `user_id=eq.${currentUser.id}` },
-          () => syncFromSupabase()
-        )
-        .subscribe();
-    }
-
-    function updateBadge() {
-      el.badgeCount.textContent = state.fichas.length;
-      el.selectedCountBadge.textContent = `${state.selectedIds.size} marcadas`;
-    }
-
-    async function duplicateFichaData(sourceFicha) {
-      const baseTitle = (sourceFicha.titulo || 'Sin título').trim();
-      const newTitle = baseTitle.includes('(copia)') ? baseTitle : `${baseTitle} (copia)`;
-      const copy = {
-        id: `f_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        titulo: newTitle,
-        texto: sourceFicha.texto || '',
-        obra: sourceFicha.obra || '',
-        autor: sourceFicha.autor || '',
-        pagina: sourceFicha.pagina || '',
-        fecha: getTodayISO(),
-        updatedAt: Date.now()
-      };
-      state.fichas.unshift(copy);
-      await upsertFichaCloud(copy);
-      return copy;
-    }
-
-    function switchTab(tabName) {
-      const isEditor = tabName === 'editor';
-      el.viewEditor.classList.toggle('hidden', !isEditor);
-      el.viewList.classList.toggle('hidden', isEditor);
-      el.tabEditor.className = isEditor
-        ? 'tab-btn py-2 text-sm font-semibold rounded-lg bg-white text-slatebrand shadow-sm transition'
-        : 'tab-btn py-2 text-sm font-medium rounded-lg text-muted hover:text-ink transition';
-      el.tabList.className = !isEditor
-        ? 'tab-btn py-2 text-sm font-semibold rounded-lg bg-white text-slatebrand shadow-sm transition flex items-center justify-center gap-1.5'
-        : 'tab-btn py-2 text-sm font-medium rounded-lg text-muted hover:text-ink transition flex items-center justify-center gap-1.5';
-      if (!isEditor) renderList();
-    }
-
-    function splitTextIntoChunks(text, maxChars = 620) {
-      const clean = String(text || '').trim();
-      if (!clean || clean.length <= maxChars) return [clean];
-
-      const chunks = [];
-      const paragraphs = clean.split(/\n+/);
-      let current = '';
-
-      for (const para of paragraphs) {
-        const words = para.split(/\s+/);
-        for (const word of words) {
-          const candidate = current ? `${current} ${word}` : word;
-          if (candidate.length > maxChars && current) {
-            chunks.push(current.trim());
-            current = word;
-          } else {
-            current = candidate;
-          }
+        if (!window.supabase) {
+          updateAuthUI(null, 'Librería offline');
+          return;
         }
-        if (current && current.length < maxChars - 2) {
-          current += '\n';
-        }
-      }
-      if (current.trim()) chunks.push(current.trim());
-      return chunks;
-    }
-
-    function buildPrintFichasArray(ficha, maxChars = 620) {
-      const chunks = splitTextIntoChunks(ficha.texto, maxChars);
-      const total = chunks.length;
-
-      const obraAutor = [
-        ficha.obra ? `<em>${escapeHTML(ficha.obra)}</em>` : '',
-        ficha.autor ? escapeHTML(ficha.autor) : ''
-      ].filter(Boolean).join(' · ') || 'Obra sin especificar';
-
-      const pag = ficha.pagina ? `pág. ${escapeHTML(ficha.pagina)}` : 'pág. —';
-      const fec = formatDateES(ficha.fecha || getTodayISO());
-
-      return chunks.map((chunk, idx) => {
-        const baseTitle = escapeHTML(ficha.titulo || 'Sin título');
-        const numberedTitle = total > 1 ? `${baseTitle} (${idx + 1}/${total})` : baseTitle;
-
-        return `
-          <article class="print-ficha">
-            <div>
-              <h2 class="print-ficha-title">${numberedTitle}</h2>
-            </div>
-            <div class="print-ficha-body">${escapeHTML(chunk)}</div>
-            <footer class="print-ficha-footer">
-              <span>${obraAutor}</span>
-              <span>${pag} &nbsp;|&nbsp; ${fec}</span>
-            </footer>
-          </article>
-        `;
-      });
-    }
-
-    function updatePreview() {
-      const titulo = el.titulo.value.trim();
-      const texto = el.texto.value;
-      const obra = el.obra.value.trim();
-      const autor = el.autor.value.trim();
-      const pagina = el.pagina.value.trim();
-      const fecha = el.fecha.value;
-
-      el.charCount.textContent = `${texto.length} caracteres`;
-      el.prevTitulo.textContent = titulo || 'Título de la ficha';
-      el.prevTexto.textContent = texto.trim()
-        ? texto
-        : 'El texto que escribas, pegues o extraigas de una foto aparecerá aquí con formato de ficha A6.';
-      el.prevObra.textContent = obra || 'Título de la obra';
-      el.prevAutor.textContent = autor || 'Autor';
-      el.prevSepAutor.style.display = (obra || autor) ? 'inline' : 'none';
-      el.prevPagina.textContent = pagina ? `pág. ${pagina}` : 'pág. —';
-      el.prevFecha.textContent = formatDateES(fecha) || formatDateES(getTodayISO());
-
-      const maxChars = state.orientation === 'portrait' ? 780 : 620;
-      const parts = splitTextIntoChunks(texto, maxChars).length;
-      if (texto.trim() && parts > 1) {
-        el.splitHint.textContent = `Se imprimirá en ${parts} fichas`;
-        el.splitHint.classList.remove('hidden');
-      } else {
-        el.splitHint.classList.add('hidden');
-      }
-    }
-
-    function setOrientation(orient) {
-      state.orientation = orient;
-      const isLand = orient === 'landscape';
-      el.btnOrientLand.className = isLand
-        ? 'px-2.5 py-1 rounded-md bg-white text-slatebrand shadow-sm transition'
-        : 'px-2.5 py-1 rounded-md text-muted hover:text-ink transition';
-      el.btnOrientPort.className = !isLand
-        ? 'px-2.5 py-1 rounded-md bg-white text-slatebrand shadow-sm transition'
-        : 'px-2.5 py-1 rounded-md text-muted hover:text-ink transition';
-      el.previewCard.classList.toggle('aspect-[148/105]', isLand);
-      el.previewCard.classList.toggle('aspect-[105/148]', !isLand);
-      el.previewCard.classList.toggle('max-w-[340px]', !isLand);
-      updatePreview();
-    }
-
-    function resetForm() {
-      state.editingId = null;
-      el.formModeLabel.textContent = 'Nueva ficha';
-      el.editingBadge.classList.add('hidden');
-      el.titulo.value = '';
-      el.texto.value = '';
-      el.obra.value = '';
-      el.autor.value = '';
-      el.pagina.value = '';
-      el.fecha.value = getTodayISO();
-      updatePreview();
-    }
-
-    function loadFichaIntoEditor(ficha) {
-      state.editingId = ficha.id;
-      el.formModeLabel.textContent = 'Editando ficha';
-      el.editingBadge.classList.remove('hidden');
-      el.titulo.value = ficha.titulo || '';
-      el.texto.value = ficha.texto || '';
-      el.obra.value = ficha.obra || '';
-      el.autor.value = ficha.autor || '';
-      el.pagina.value = ficha.pagina || '';
-      el.fecha.value = ficha.fecha || getTodayISO();
-      updatePreview();
-      switchTab('editor');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    el.form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const titulo = el.titulo.value.trim();
-      const texto = el.texto.value.trim();
-      if (!titulo && !texto) {
-        showToast('Añade al menos un título o texto para guardar la ficha.', 'error');
-        return;
-      }
-
-      const fichaData = {
-        id: state.editingId || `f_${Date.now()}`,
-        titulo: titulo || 'Sin título',
-        texto: el.texto.value,
-        obra: el.obra.value.trim(),
-        autor: el.autor.value.trim(),
-        pagina: el.pagina.value.trim(),
-        fecha: el.fecha.value || getTodayISO(),
-        updatedAt: Date.now()
-      };
-
-      if (state.editingId) {
-        const idx = state.fichas.findIndex(f => f.id === state.editingId);
-        if (idx !== -1) state.fichas[idx] = fichaData;
-        await upsertFichaCloud(fichaData);
-        showToast('Ficha actualizada.', 'success');
-      } else {
-        state.fichas.unshift(fichaData);
-        await upsertFichaCloud(fichaData);
-        showToast('Ficha guardada.', 'success');
-      }
-
-      state.editingId = fichaData.id;
-      el.formModeLabel.textContent = 'Editando ficha';
-      el.editingBadge.classList.remove('hidden');
-    });
-
-    async function runOcrOnFile(file) {
-      if (!file) return;
-      el.ocrProgressBox.classList.remove('hidden');
-      el.btnImportOcr.disabled = true;
-      el.btnScanOcr.disabled = true;
-      el.ocrStatusText.textContent = 'Cargando imagen...';
-      el.ocrPercentText.textContent = '0%';
-      el.ocrProgressBar.style.width = '0%';
-
-      try {
-        if (typeof Tesseract === 'undefined') {
-          throw new Error('No se pudo cargar Tesseract.js. Revisa tu conexión.');
-        }
-
-        const result = await Tesseract.recognize(file, 'spa', {
-          logger: (m) => {
-            const pct = Math.round((m.progress || 0) * 100);
-            el.ocrStatusText.textContent = m.status === 'recognizing text'
-              ? 'Reconociendo texto en español...'
-              : 'Preparando motor OCR...';
-            el.ocrPercentText.textContent = `${pct}%`;
-            el.ocrProgressBar.style.width = `${pct}%`;
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
           }
         });
 
-        const extracted = (result.data?.text || '').trim();
-        if (extracted) {
-          el.texto.value = el.texto.value.trim()
-            ? `${el.texto.value.trim()}\n\n${extracted}`
-            : extracted;
-          updatePreview();
-          showToast('Texto extraído correctamente.', 'success');
-        } else {
-          showToast('No se detectó texto claro en la imagen.', 'error');
+        supabaseClient.auth.onAuthStateChange(async (event, session) => {
+          currentSession = session;
+          updateAuthUI(session);
+          if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
+            await syncFromSupabase(false);
+          }
+        });
+
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) {
+          updateAuthUI(null, 'Sin sesión');
+          return;
+        }
+
+        currentSession = data?.session || null;
+        updateAuthUI(currentSession);
+
+        if (currentSession) {
+          await syncFromSupabase(false);
         }
       } catch (err) {
-        showToast(err.message || 'Error durante el OCR.', 'error');
-      } finally {
-        el.btnImportOcr.disabled = false;
-        el.btnScanOcr.disabled = false;
-        setTimeout(() => el.ocrProgressBox.classList.add('hidden'), 1200);
+        console.error('Error iniciando Supabase:', err);
+        updateAuthUI(null, 'Modo local');
       }
     }
 
-    el.btnImportOcr.addEventListener('click', () => {
-      el.galleryInput.value = '';
-      el.galleryInput.click();
-    });
-    el.galleryInput.addEventListener('change', (e) => runOcrOnFile(e.target.files?.[0]));
+    function updateAuthUI(session, customLabel) {
+      const dot = document.getElementById('auth-status-dot');
+      const text = document.getElementById('auth-status-text');
+      const btnLabel = document.getElementById('btn-auth-label');
+      const loginForm = document.getElementById('login-form');
+      const loggedPanel = document.getElementById('logged-in-panel');
+      const loggedEmail = document.getElementById('logged-user-email');
 
-    el.btnScanOcr.addEventListener('click', () => {
-      el.cameraInput.value = '';
-      el.cameraInput.click();
-    });
-    el.cameraInput.addEventListener('change', (e) => runOcrOnFile(e.target.files?.[0]));
+      if (session && session.user) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = customLabel || 'Sincronizado';
+        btnLabel.textContent = session.user.email.split('@')[0];
+        loginForm.classList.add('hidden');
+        loggedPanel.classList.remove('hidden');
+        loggedEmail.textContent = session.user.email;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        text.textContent = customLabel || 'Sin sesión';
+        btnLabel.textContent = 'Iniciar sesión';
+        loginForm.classList.remove('hidden');
+        loggedPanel.classList.add('hidden');
+      }
+    }
 
-    el.btnPaste.addEventListener('click', async () => {
+    // =========================================================================
+    // AUTENTICACIÓN SUPABASE (CORREO Y CONTRASEÑA)
+    // =========================================================================
+    function openAuthModal() {
+      const fb = document.getElementById('auth-modal-feedback');
+      fb.classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('hidden');
+      if (!currentSession) {
+        setTimeout(() => document.getElementById('login-email').focus(), 50);
+      }
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function showAuthFeedback(msg, isError = true) {
+      const fb = document.getElementById('auth-modal-feedback');
+      fb.textContent = msg;
+      fb.className = isError
+        ? 'p-3 rounded-xl text-xs font-medium bg-red-50 border border-red-200 text-red-800'
+        : 'p-3 rounded-xl text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-800';
+      fb.classList.remove('hidden');
+    }
+
+    async function handleSupabaseLogin(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-submit-btn');
+
+      btn.disabled = true;
+      btn.textContent = 'Conectando...';
+
       try {
-        if (navigator.clipboard?.readText) {
-          const text = await navigator.clipboard.readText();
-          if (text?.trim()) {
-            el.texto.value = el.texto.value.trim()
-              ? `${el.texto.value.trim()}\n\n${text.trim()}`
-              : text.trim();
-            updatePreview();
-            showToast('Texto pegado desde el portapapeles.', 'success');
-            return;
-          }
-          showToast('El portapapeles está vacío.', 'info');
-        } else {
-          el.texto.focus();
-          showToast('Mantén pulsado en Texto y elige "Pegar".', 'info');
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAuthFeedback(`Error de acceso: ${error.message}`, true);
+          return;
         }
-      } catch {
-        el.texto.focus();
-        showToast('Permiso denegado. Usa "Pegar" desde el teclado.', 'info');
+        currentSession = data.session;
+        updateAuthUI(currentSession);
+        showAuthFeedback('Sesión iniciada correctamente. Sincronizando catálogo...', false);
+        await syncFromSupabase(true);
+        setTimeout(() => closeAuthModal(), 700);
+      } catch (err) {
+        showAuthFeedback(`Error inesperado: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Iniciar sesión y sincronizar';
       }
-    });
-
-    el.btnPrintA6.addEventListener('click', () => {
-      const currentFicha = {
-        titulo: el.titulo.value.trim() || 'Sin título',
-        texto: el.texto.value,
-        obra: el.obra.value.trim(),
-        autor: el.autor.value.trim(),
-        pagina: el.pagina.value.trim(),
-        fecha: el.fecha.value || getTodayISO()
-      };
-      const isPortrait = state.orientation === 'portrait';
-      const cards = buildPrintFichasArray(currentFicha, isPortrait ? 780 : 620);
-      el.dynamicPageStyle.textContent = `@page { size: ${isPortrait ? '105mm 148mm' : '148mm 105mm'}; margin: 0; }`;
-      document.body.classList.remove('print-a6-landscape', 'print-a6-portrait', 'print-a4-grid');
-      document.body.classList.add(isPortrait ? 'print-a6-portrait' : 'print-a6-landscape');
-      el.printArea.innerHTML = cards.join('');
-      setTimeout(() => window.print(), 120);
-    });
-
-    function printA4Landscape() {
-      const pool = state.selectedIds.size > 0
-        ? state.fichas.filter(f => state.selectedIds.has(f.id))
-        : state.fichas;
-
-      if (pool.length === 0) {
-        showToast('Guarda al menos una ficha para imprimir en A4.', 'info');
-        return;
-      }
-
-      const allCards = pool.flatMap(f => buildPrintFichasArray(f, 620));
-      el.dynamicPageStyle.textContent = '@page { size: A4 landscape; margin: 4mm; }';
-      document.body.classList.remove('print-a6-landscape', 'print-a6-portrait', 'print-a4-grid');
-      document.body.classList.add('print-a4-grid');
-
-      const sheets = [];
-      for (let i = 0; i < allCards.length; i += 4) {
-        const chunk = allCards.slice(i, i + 4);
-        const cells = chunk.map(html => `<div class="print-cell">${html}</div>`).join('');
-        const emptyCells = Array(Math.max(0, 4 - chunk.length))
-          .fill('<div class="print-cell" style="border-color: transparent !important;"></div>')
-          .join('');
-        sheets.push(`<section class="print-sheet">${cells}${emptyCells}</section>`);
-      }
-
-      el.printArea.innerHTML = sheets.join('');
-      setTimeout(() => window.print(), 120);
     }
 
-    el.btnPrintA4.addEventListener('click', printA4Landscape);
-    el.btnPrintSelectedA4.addEventListener('click', printA4Landscape);
+    async function handleSupabaseLogout() {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      currentSession = null;
+      updateAuthUI(null);
+      showToast('Sesión cerrada. El catálogo sigue disponible en modo local.');
+    }
 
-    function renderList() {
-      const q = state.searchQuery.trim().toLowerCase();
-      const filtered = state.fichas.filter(f => !q || (
-        (f.titulo || '').toLowerCase().includes(q) ||
-        (f.texto || '').toLowerCase().includes(q) ||
-        (f.obra || '').toLowerCase().includes(q) ||
-        (f.autor || '').toLowerCase().includes(q)
-      ));
+    // =========================================================================
+    // SINCRONIZACIÓN Y CRUD CON SUPABASE
+    // =========================================================================
+    async function syncFromSupabase(showNotify = false) {
+      if (!supabaseClient || !currentSession) return;
+      updateAuthUI(currentSession, 'Sincronizando...');
 
-      if (filtered.length === 0) {
-        el.listContainer.innerHTML = `
-          <div class="bg-card border border-dashed border-rule rounded-2xl p-8 text-center">
-            <p class="text-sm font-semibold text-slatebrand">${state.fichas.length === 0 ? 'Aún no tienes fichas guardadas' : 'Sin resultados para tu búsqueda'}</p>
-            <p class="text-xs text-muted mt-1">${state.fichas.length === 0 ? 'Crea tu primera ficha desde la pestaña Editor.' : 'Prueba con otro título, obra o autor.'}</p>
+      try {
+        const { data, error } = await supabaseClient
+          .from(TABLE_NAME)
+          .select('*')
+          .order('num_coleccion', { ascending: true });
+
+        if (error) {
+          updateAuthUI(currentSession, 'Error de lectura');
+          showToast(`Error al cargar desde Supabase: ${error.message} — [Código: ${error.code || 'N/A'}]`, true);
+          return;
+        }
+
+        if (Array.isArray(data)) {
+          allCoins = data.map(normalizeCoinRecord);
+          saveLocalCache();
+          renderAll();
+          updateAuthUI(currentSession, 'Sincronizado');
+          if (showNotify) {
+            showToast(`Catálogo sincronizado (${allCoins.length} fichas).`);
+          }
+        }
+      } catch (err) {
+        updateAuthUI(currentSession, 'Error de red');
+        showToast(`Error de conexión: ${err.message}`, true);
+      }
+    }
+
+    function normalizeCoinRecord(row) {
+      return {
+        id: row.id || null,
+        num_coleccion: Number(row.num_coleccion) || 0,
+        pais_contexto: row.pais_contexto || '',
+        periodo: row.periodo || '',
+        fecha: row.fecha || '',
+        tipo_valor: row.tipo_valor || '',
+        variante: row.variante || '',
+        ceca: row.ceca || '',
+        material_tecnica: row.material_tecnica || '',
+        peso: row.peso || '',
+        medida: row.medida || '',
+        ubicacion: row.ubicacion || '',
+        estado_conservacion: row.estado_conservacion || '',
+        imagen_anverso_url: row.imagen_anverso_url || '',
+        imagen_reverso_url: row.imagen_reverso_url || '',
+        anverso: row.anverso || '',
+        leyenda_anverso: row.leyenda_anverso || '',
+        reverso: row.reverso || '',
+        leyenda_reverso: row.leyenda_reverso || '',
+        referencias: row.referencias || '',
+        precio_adquisicion: row.precio_adquisicion || '',
+        identificacion: row.identificacion || '',
+        notas: row.notas || '',
+        marca_temporal: row.marca_temporal || new Date().toISOString()
+      };
+    }
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            allCoins = parsed.map(normalizeCoinRecord);
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo leer caché local:', e);
+      }
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(allCoins));
+      } catch (e) {
+        console.warn('No se pudo guardar caché local:', e);
+      }
+    }
+
+    // =========================================================================
+    // FORMULARIO: CREAR / EDITAR / DUPLICAR FICHA
+    // =========================================================================
+    function getNextCollectionNumber() {
+      return allCoins.reduce((max, c) => Math.max(max, Number(c.num_coleccion) || 0), 0) + 1;
+    }
+
+    function fillCoinForm(coin, { isDuplicate = false } = {}) {
+      const form = document.getElementById('coin-form');
+      form.reset();
+
+      if (coin && !isDuplicate) {
+        document.getElementById('coin-modal-title').textContent = `Editar Ficha #${formatNum(coin.num_coleccion)}`;
+        document.getElementById('field-id').value = coin.id || '';
+        document.getElementById('field-num_coleccion').value = coin.num_coleccion || '';
+      } else if (coin && isDuplicate) {
+        const nextNum = getNextCollectionNumber();
+        document.getElementById('coin-modal-title').textContent = `Duplicar Ficha #${formatNum(coin.num_coleccion)} → #${formatNum(nextNum)}`;
+        document.getElementById('field-id').value = '';
+        document.getElementById('field-num_coleccion').value = nextNum;
+      } else {
+        document.getElementById('coin-modal-title').textContent = 'Nueva Ficha Numismática';
+        document.getElementById('field-id').value = '';
+        document.getElementById('field-num_coleccion').value = getNextCollectionNumber();
+      }
+
+      if (coin) {
+        document.getElementById('field-identificacion').value = coin.identificacion || '';
+        document.getElementById('field-pais_contexto').value = coin.pais_contexto || '';
+        document.getElementById('field-periodo').value = coin.periodo || '';
+        document.getElementById('field-fecha').value = coin.fecha || '';
+        document.getElementById('field-tipo_valor').value = coin.tipo_valor || '';
+        document.getElementById('field-variante').value = coin.variante || '';
+        document.getElementById('field-ceca').value = coin.ceca || '';
+        document.getElementById('field-material_tecnica').value = coin.material_tecnica || '';
+        document.getElementById('field-peso').value = coin.peso || '';
+        document.getElementById('field-medida').value = coin.medida || '';
+        document.getElementById('field-estado_conservacion').value = coin.estado_conservacion || '';
+        document.getElementById('field-ubicacion').value = coin.ubicacion || '';
+        document.getElementById('field-imagen_anverso_url').value = coin.imagen_anverso_url || '';
+        document.getElementById('field-imagen_reverso_url').value = coin.imagen_reverso_url || '';
+        document.getElementById('field-anverso').value = coin.anverso || '';
+        document.getElementById('field-leyenda_anverso').value = coin.leyenda_anverso || '';
+        document.getElementById('field-reverso').value = coin.reverso || '';
+        document.getElementById('field-leyenda_reverso').value = coin.leyenda_reverso || '';
+        document.getElementById('field-referencias').value = coin.referencias || '';
+        document.getElementById('field-precio_adquisicion').value = coin.precio_adquisicion || '';
+        document.getElementById('field-notas').value = coin.notas || '';
+      }
+
+      updateFormImagePreviews();
+      document.getElementById('coin-modal').classList.remove('hidden');
+    }
+
+    function openCoinModal(coin = null) {
+      fillCoinForm(coin, { isDuplicate: false });
+    }
+
+    function duplicateCoin(numCol) {
+      const sourceCoin = allCoins.find(c => c.num_coleccion === numCol);
+      if (!sourceCoin) return;
+      fillCoinForm(sourceCoin, { isDuplicate: true });
+    }
+
+    function closeCoinModal() {
+      document.getElementById('coin-modal').classList.add('hidden');
+    }
+
+    function updateFormImagePreviews() {
+      const anvUrl = document.getElementById('field-imagen_anverso_url').value.trim();
+      const revUrl = document.getElementById('field-imagen_reverso_url').value.trim();
+
+      const anvBox = document.getElementById('preview-anverso-box');
+      const anvImg = document.getElementById('preview-anverso-img');
+      if (anvUrl) {
+        anvImg.src = anvUrl;
+        anvBox.classList.remove('hidden');
+        anvBox.classList.add('flex');
+      } else {
+        anvBox.classList.add('hidden');
+        anvBox.classList.remove('flex');
+      }
+
+      const revBox = document.getElementById('preview-reverso-box');
+      const revImg = document.getElementById('preview-reverso-img');
+      if (revUrl) {
+        revImg.src = revUrl;
+        revBox.classList.remove('hidden');
+        revBox.classList.add('flex');
+      } else {
+        revBox.classList.add('hidden');
+        revBox.classList.remove('flex');
+      }
+    }
+
+    async function handleSaveCoin(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById('save-coin-btn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Guardando...';
+
+      const existingId = document.getElementById('field-id').value.trim();
+      const numCol = parseInt(document.getElementById('field-num_coleccion').value, 10);
+
+      const payload = {
+        num_coleccion: numCol,
+        identificacion: document.getElementById('field-identificacion').value.trim(),
+        pais_contexto: document.getElementById('field-pais_contexto').value.trim(),
+        periodo: document.getElementById('field-periodo').value.trim(),
+        fecha: document.getElementById('field-fecha').value.trim(),
+        tipo_valor: document.getElementById('field-tipo_valor').value.trim(),
+        variante: document.getElementById('field-variante').value.trim(),
+        ceca: document.getElementById('field-ceca').value.trim(),
+        material_tecnica: document.getElementById('field-material_tecnica').value.trim(),
+        peso: document.getElementById('field-peso').value.trim(),
+        medida: document.getElementById('field-medida').value.trim(),
+        estado_conservacion: document.getElementById('field-estado_conservacion').value.trim(),
+        ubicacion: document.getElementById('field-ubicacion').value.trim(),
+        imagen_anverso_url: document.getElementById('field-imagen_anverso_url').value.trim(),
+        imagen_reverso_url: document.getElementById('field-imagen_reverso_url').value.trim(),
+        anverso: document.getElementById('field-anverso').value.trim(),
+        leyenda_anverso: document.getElementById('field-leyenda_anverso').value.trim(),
+        reverso: document.getElementById('field-reverso').value.trim(),
+        leyenda_reverso: document.getElementById('field-leyenda_reverso').value.trim(),
+        referencias: document.getElementById('field-referencias').value.trim(),
+        precio_adquisicion: document.getElementById('field-precio_adquisicion').value.trim(),
+        notas: document.getElementById('field-notas').value.trim(),
+        updated_at: new Date().toISOString()
+      };
+
+      try {
+        const idx = allCoins.findIndex(c => (existingId && c.id === existingId) || c.num_coleccion === numCol);
+        const localRecord = normalizeCoinRecord({ ...payload, id: existingId || (idx >= 0 ? allCoins[idx].id : null) });
+        if (idx >= 0) {
+          allCoins[idx] = localRecord;
+        } else {
+          allCoins.push(localRecord);
+        }
+        saveLocalCache();
+        renderAll();
+
+        if (supabaseClient && currentSession) {
+          const { data, error } = await supabaseClient
+            .from(TABLE_NAME)
+            .upsert(payload, { onConflict: 'num_coleccion' })
+            .select()
+            .single();
+
+          if (error) {
+            showToast(`Guardada en local, pero error al guardar en Supabase: ${error.message} — [Código: ${error.code || 'N/A'}]`, true);
+          } else if (data) {
+            const savedIdx = allCoins.findIndex(c => c.num_coleccion === numCol);
+            if (savedIdx >= 0) allCoins[savedIdx] = normalizeCoinRecord(data);
+            saveLocalCache();
+            renderAll();
+            showToast(`Ficha #${formatNum(numCol)} guardada y sincronizada.`);
+          }
+        } else {
+          showToast(`Ficha #${formatNum(numCol)} guardada en este navegador (inicia sesión para subirla a la nube).`);
+        }
+
+        closeCoinModal();
+      } catch (err) {
+        showToast(`Error al guardar ficha: ${err.message}`, true);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Guardar Ficha';
+      }
+    }
+
+    async function deleteCoin(numCol) {
+      if (!confirm(`¿Seguro que quieres eliminar la ficha #${formatNum(numCol)}?`)) return;
+
+      allCoins = allCoins.filter(c => c.num_coleccion !== numCol);
+      selectedLabelNums.delete(numCol);
+      updateSelectedLabelsUI();
+      saveLocalCache();
+      renderAll();
+      closeDetailModal();
+
+      if (supabaseClient && currentSession) {
+        const { error } = await supabaseClient
+          .from(TABLE_NAME)
+          .delete()
+          .eq('num_coleccion', numCol);
+
+        if (error) {
+          showToast(`Eliminada en local, pero error en Supabase: ${error.message}`, true);
+          return;
+        }
+      }
+      showToast(`Ficha #${formatNum(numCol)} eliminada.`);
+    }
+
+    // =========================================================================
+    // DETALLE DE FICHA
+    // =========================================================================
+    function openDetailModal(numCol) {
+      const coin = allCoins.find(c => c.num_coleccion === numCol);
+      if (!coin) return;
+
+      document.getElementById('detail-num').textContent = `#${formatNum(coin.num_coleccion)}`;
+      document.getElementById('detail-title').textContent = coin.identificacion || 'Pieza sin identificar';
+
+      const hasPhotos = coin.imagen_anverso_url || coin.imagen_reverso_url;
+      const photosHtml = hasPhotos ? `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-[#FFFDF9] border border-[#E5DEC9]">
+          ${coin.imagen_anverso_url ? `
+            <div class="space-y-1.5 text-center">
+              <div class="aspect-square max-h-60 mx-auto rounded-xl overflow-hidden border border-[#DCD3BC] bg-[#F5EFE2] flex items-center justify-center">
+                <img src="${escapeHtml(coin.imagen_anverso_url)}" alt="Anverso" class="w-full h-full object-contain" onerror="this.parentElement.innerHTML='<span class=\\'text-xs text-[#5C666C]\\'>No se pudo cargar imagen</span>'" />
+              </div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[#8C6226]">Anverso</div>
+            </div>
+          ` : ''}
+          ${coin.imagen_reverso_url ? `
+            <div class="space-y-1.5 text-center">
+              <div class="aspect-square max-h-60 mx-auto rounded-xl overflow-hidden border border-[#DCD3BC] bg-[#F5EFE2] flex items-center justify-center">
+                <img src="${escapeHtml(coin.imagen_reverso_url)}" alt="Reverso" class="w-full h-full object-contain" onerror="this.parentElement.innerHTML='<span class=\\'text-xs text-[#5C666C]\\'>No se pudo cargar imagen</span>'" />
+              </div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[#8C6226]">Reverso</div>
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+
+      document.getElementById('detail-body').innerHTML = `
+        ${photosHtml}
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+          ${detailItem('País / Contexto', coin.pais_contexto)}
+          ${detailItem('Período', coin.periodo)}
+          ${detailItem('Fecha', coin.fecha)}
+          ${detailItem('Tipo o Valor', coin.tipo_valor)}
+          ${detailItem('Variante', coin.variante)}
+          ${detailItem('Ceca', coin.ceca)}
+          ${detailItem('Material / Técnica', coin.material_tecnica)}
+          ${detailItem('Peso / Medida', [coin.peso, coin.medida].filter(Boolean).join(' · '))}
+          ${detailItem('Conservación', coin.estado_conservacion)}
+          ${detailItem('Ubicación', coin.ubicacion)}
+          ${detailItem('Referencias', coin.referencias)}
+          ${detailItem('Precio adquisición', coin.precio_adquisicion)}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-[#FFFDF9] border border-[#E5DEC9] space-y-1.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#8C6226]">Anverso</div>
+            <p class="text-sm text-[#182126]">${escapeHtml(coin.anverso || '—')}</p>
+            ${coin.leyenda_anverso ? `<div class="text-xs font-mono bg-[#FAF7F0] px-2.5 py-1 rounded border border-[#E5DEC9] text-[#3B4347]">${escapeHtml(coin.leyenda_anverso)}</div>` : ''}
           </div>
-        `;
+
+          <div class="p-4 rounded-xl bg-[#FFFDF9] border border-[#E5DEC9] space-y-1.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#8C6226]">Reverso</div>
+            <p class="text-sm text-[#182126]">${escapeHtml(coin.reverso || '—')}</p>
+            ${coin.leyenda_reverso ? `<div class="text-xs font-mono bg-[#FAF7F0] px-2.5 py-1 rounded border border-[#E5DEC9] text-[#3B4347]">${escapeHtml(coin.leyenda_reverso)}</div>` : ''}
+          </div>
+        </div>
+
+        ${coin.notas ? `
+          <div class="p-4 rounded-xl bg-[#F5EFE2]/70 border border-[#E5DEC9]">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#5C666C] mb-1">Notas y procedencia</div>
+            <p class="text-sm text-[#182126]">${escapeHtml(coin.notas)}</p>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('detail-duplicate-btn').onclick = () => {
+        closeDetailModal();
+        duplicateCoin(coin.num_coleccion);
+      };
+      document.getElementById('detail-label-btn').onclick = () => {
+        closeDetailModal();
+        selectedLabelNums = new Set([coin.num_coleccion]);
+        updateSelectedLabelsUI();
+        openLabelsModal('selected');
+      };
+      document.getElementById('detail-edit-btn').onclick = () => {
+        closeDetailModal();
+        openCoinModal(coin);
+      };
+      document.getElementById('detail-delete-btn').onclick = () => deleteCoin(coin.num_coleccion);
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function detailItem(label, value) {
+      return `
+        <div class="p-3 rounded-xl bg-[#FFFDF9] border border-[#E5DEC9]">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-[#5C666C]">${label}</div>
+          <div class="mt-0.5 font-medium text-[#182126] break-words">${escapeHtml(value || '—')}</div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // GESTOR DE ETIQUETAS ESTÁNDAR (50 MM DE ANCHO, SIN CÍRCULO INTERIOR)
+    // =========================================================================
+    function toggleLabelSelection(numCol, event) {
+      if (event) event.stopPropagation();
+      if (selectedLabelNums.has(numCol)) {
+        selectedLabelNums.delete(numCol);
+      } else {
+        selectedLabelNums.add(numCol);
+      }
+      updateSelectedLabelsUI();
+      renderResults();
+    }
+
+    function selectAllVisibleForLabels() {
+      filteredCoins.forEach(c => selectedLabelNums.add(c.num_coleccion));
+      updateSelectedLabelsUI();
+      renderResults();
+      showToast(`${filteredCoins.length} fichas visibles añadidas a la selección de etiquetas.`);
+    }
+
+    function clearLabelSelection() {
+      selectedLabelNums.clear();
+      updateSelectedLabelsUI();
+      renderResults();
+    }
+
+    function updateSelectedLabelsUI() {
+      const badge = document.getElementById('selected-labels-badge');
+      const clearBtn = document.getElementById('clear-labels-sel-btn');
+      const count = selectedLabelNums.size;
+      if (count > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    function openLabelsModal(forceSource = null) {
+      if (forceSource) {
+        labelsSourceMode = forceSource;
+      } else if (selectedLabelNums.size > 0) {
+        labelsSourceMode = 'selected';
+      } else {
+        labelsSourceMode = 'filtered';
+      }
+
+      document.getElementById('labels-modal').classList.remove('hidden');
+      setLabelsSource(labelsSourceMode);
+    }
+
+    function closeLabelsModal() {
+      document.getElementById('labels-modal').classList.add('hidden');
+    }
+
+    function setLabelsSource(mode) {
+      labelsSourceMode = mode;
+
+      ['selected', 'filtered', 'all'].forEach(m => {
+        const btn = document.getElementById(`src-${m}-btn`);
+        if (m === mode) {
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#8C6226] text-white';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium border border-[#DCD3BC] bg-[#FAF7F0] text-[#182126]';
+        }
+      });
+
+      if (mode === 'filtered') {
+        selectedLabelNums = new Set(filteredCoins.map(c => c.num_coleccion));
+      } else if (mode === 'all') {
+        selectedLabelNums = new Set(allCoins.map(c => c.num_coleccion));
+      }
+
+      updateSelectedLabelsUI();
+      renderLabelsChecklist();
+      renderLabelsPreview();
+    }
+
+    function renderLabelsChecklist() {
+      const box = document.getElementById('labels-coin-checklist');
+      const sorted = [...allCoins].sort((a, b) => a.num_coleccion - b.num_coleccion);
+
+      if (!sorted.length) {
+        box.innerHTML = '<div class="text-[#5C666C] p-1">No hay monedas en el catálogo.</div>';
         return;
       }
 
-      el.listContainer.innerHTML = filtered.map(f => {
-        const checked = state.selectedIds.has(f.id) ? 'checked' : '';
+      box.innerHTML = sorted.map(c => {
+        const checked = selectedLabelNums.has(c.num_coleccion) ? 'checked' : '';
         return `
-          <article class="bg-card border border-rule rounded-2xl p-4 shadow-sm space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-start gap-2.5">
-                <input type="checkbox" data-action="toggle-select" data-id="${escapeHTML(f.id)}" ${checked} class="mt-1 w-4 h-4 rounded border-rule text-slatebrand focus:ring-slatebrand cursor-pointer">
-                <div>
-                  <h3 class="text-sm font-bold text-ink leading-snug">${escapeHTML(f.titulo || 'Sin título')}</h3>
-                  <p class="text-xs text-slatebrand mt-0.5">
-                    ${f.obra ? `<span class="italic font-medium">${escapeHTML(f.obra)}</span>` : '<span class="text-muted">Sin obra</span>'}
-                    ${f.autor ? ` · ${escapeHTML(f.autor)}` : ''}
-                  </p>
-                </div>
-              </div>
-              <span class="shrink-0 text-[11px] text-muted bg-paper border border-rule px-2 py-0.5 rounded-md">
-                ${f.pagina ? `p. ${escapeHTML(f.pagina)}` : formatDateES(f.fecha)}
-              </span>
-            </div>
-            <p class="font-serif text-xs text-ink/85 leading-relaxed line-clamp-3 whitespace-pre-wrap">${escapeHTML(f.texto || '')}</p>
-            <div class="pt-2 border-t border-rule/60 flex items-center justify-between text-xs">
-              <span class="text-muted">${formatDateES(f.fecha)}</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-action="edit" data-id="${escapeHTML(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-slatebrand/10 text-slatebrand font-semibold hover:bg-slatebrand/20 transition">Editar</button>
-                <button type="button" data-action="duplicate" data-id="${escapeHTML(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-gray-100 text-ink font-medium hover:bg-gray-200 transition">Duplicar</button>
-                <button type="button" data-action="delete" data-id="${escapeHTML(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 font-medium hover:bg-red-100 transition">Eliminar</button>
-              </div>
-            </div>
-          </article>
+          <label class="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-[#EFE8D6]/60 cursor-pointer">
+            <input type="checkbox" ${checked} onchange="toggleChecklistCoin(${c.num_coleccion})" class="accent-[#8C6226]" />
+            <span class="font-bold text-[#8C6226] shrink-0">#${formatNum(c.num_coleccion)}</span>
+            <span class="truncate text-[#182126]">${escapeHtml(c.identificacion || c.pais_contexto || 'Sin título')}</span>
+          </label>
         `;
       }).join('');
     }
 
-    el.listContainer.addEventListener('change', (e) => {
-      const cb = e.target.closest('input[data-action="toggle-select"]');
-      if (!cb) return;
-      if (cb.checked) state.selectedIds.add(cb.dataset.id);
-      else state.selectedIds.delete(cb.dataset.id);
-      updateBadge();
-    });
-
-    el.listContainer.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-action]');
-      if (!btn) return;
-      const ficha = state.fichas.find(f => f.id === btn.dataset.id);
-      if (!ficha) return;
-
-      if (btn.dataset.action === 'edit') {
-        loadFichaIntoEditor(ficha);
-      } else if (btn.dataset.action === 'duplicate') {
-        duplicateFichaData(ficha).then(() => {
-          renderList();
-          showToast('Ficha duplicada.', 'success');
-        });
-      } else if (btn.dataset.action === 'delete') {
-        openConfirmModal(
-          'Eliminar ficha',
-          `¿Seguro que quieres eliminar "${ficha.titulo}"? Esta acción no se puede deshacer.`,
-          async () => {
-            state.fichas = state.fichas.filter(f => f.id !== ficha.id);
-            state.selectedIds.delete(ficha.id);
-            if (state.editingId === ficha.id) resetForm();
-            await deleteFichaCloud(ficha.id);
-            renderList();
-            showToast('Ficha eliminada.', 'info');
-          }
-        );
+    function toggleChecklistCoin(numCol) {
+      if (selectedLabelNums.has(numCol)) {
+        selectedLabelNums.delete(numCol);
+      } else {
+        selectedLabelNums.add(numCol);
       }
-    });
+      updateSelectedLabelsUI();
+      renderResults();
+      renderLabelsPreview();
+    }
 
-    el.btnExportJson.addEventListener('click', () => {
-      if (state.fichas.length === 0) {
-        showToast('No hay fichas para exportar.', 'info');
+    function renderLabelsPreview() {
+      const grid = document.getElementById('labels-preview-grid');
+      const countIndicator = document.getElementById('labels-count-indicator');
+
+      const coinsToPrint = [...allCoins]
+        .filter(c => selectedLabelNums.has(c.num_coleccion))
+        .sort((a, b) => a.num_coleccion - b.num_coleccion);
+
+      countIndicator.textContent = `${coinsToPrint.length} ${coinsToPrint.length === 1 ? 'etiqueta' : 'etiquetas'}`;
+
+      if (!coinsToPrint.length) {
+        grid.innerHTML = `
+          <div class="col-span-full p-8 text-center text-xs text-[#5C666C]">
+            Marca una o varias monedas en la lista de la izquierda para generar sus etiquetas de <strong>50 mm de ancho</strong>.
+          </div>
+        `;
         return;
       }
-      const blob = new Blob([JSON.stringify(state.fichas, null, 2)], { type: 'application/json' });
+
+      const heightVal = document.getElementById('lbl-height-mm').value;
+      const legendsPos = document.getElementById('lbl-legends-pos').value;
+      const showDivider = document.getElementById('lbl-show-divider').checked;
+      const showCutBorder = document.getElementById('lbl-show-cutborder').checked;
+      const fontFamily = document.getElementById('lbl-font-family').value;
+      const fontSizePt = parseFloat(document.getElementById('lbl-font-size').value) || 7.5;
+      const textAlign = document.getElementById('lbl-align').value;
+      const boldTitle = document.getElementById('lbl-bold-title').checked;
+      const uppercaseTop = document.getElementById('lbl-uppercase-top').checked;
+
+      const activeFields = new Set(
+        [...document.querySelectorAll('.lbl-field-chk:checked')].map(el => el.value)
+      );
+
+      const minHeightStyle = heightVal === 'auto' ? '' : `min-height:${heightVal}mm;`;
+
+      grid.innerHTML = coinsToPrint.map(c => {
+        const topLines = [];
+        const bottomLines = [];
+
+        // 1. Cabecera: # Colección + Identificación
+        const topHeaderParts = [];
+        if (activeFields.has('num_coleccion')) topHeaderParts.push(`#${formatNum(c.num_coleccion)}`);
+        if (activeFields.has('identificacion') && c.identificacion) topHeaderParts.push(c.identificacion);
+        if (topHeaderParts.length) {
+          topLines.push(`<div style="font-size:${fontSizePt.toFixed(1)}pt; font-weight:${boldTitle ? '700' : '500'}; ${uppercaseTop ? 'text-transform:uppercase;' : ''} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(topHeaderParts.join(' · '))}</div>`);
+        }
+
+        // 2. Período + Fecha
+        const periodDateParts = [];
+        if (activeFields.has('periodo') && c.periodo) periodDateParts.push(c.periodo);
+        if (activeFields.has('fecha') && c.fecha) periodDateParts.push(c.fecha);
+        if (periodDateParts.length) {
+          topLines.push(`<div style="font-size:${(fontSizePt * 0.92).toFixed(1)}pt; ${uppercaseTop ? 'text-transform:uppercase;' : ''} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(periodDateParts.join(' · '))}</div>`);
+        }
+
+        // 3. Tipo/Valor + Variante + Ceca
+        const valVarMintParts = [];
+        if (activeFields.has('tipo_valor') && c.tipo_valor) valVarMintParts.push(c.tipo_valor);
+        if (activeFields.has('variante') && c.variante) valVarMintParts.push(c.variante);
+        if (activeFields.has('ceca') && c.ceca) valVarMintParts.push(`Ceca: ${c.ceca}`);
+        if (valVarMintParts.length) {
+          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.94).toFixed(1)}pt; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(valVarMintParts.join(' · '))}</div>`);
+        }
+
+        // 4. Leyendas anverso / reverso
+        const legAnv = (activeFields.has('leyenda_anverso') && c.leyenda_anverso) ? `A/ ${c.leyenda_anverso}` : '';
+        const legRev = (activeFields.has('leyenda_reverso') && c.leyenda_reverso) ? `R/ ${c.leyenda_reverso}` : '';
+
+        if (legendsPos === 'top') {
+          const bothTop = [legAnv, legRev].filter(Boolean).join(' · ');
+          if (bothTop) {
+            topLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(bothTop)}</div>`);
+          }
+        } else if (legendsPos === 'split') {
+          if (legAnv) {
+            topLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legAnv)}</div>`);
+          }
+          if (legRev) {
+            bottomLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(legRev)}</div>`);
+          }
+        } else {
+          const bothBottom = [legAnv, legRev].filter(Boolean).join(' · ');
+          if (bothBottom) {
+            bottomLines.push(`<div style="font-size:${(fontSizePt * 0.9).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(bothBottom)}</div>`);
+          }
+        }
+
+        // 5. Referencias
+        if (activeFields.has('referencias') && c.referencias) {
+          bottomLines.push(`<div style="font-size:${(fontSizePt * 0.88).toFixed(1)}pt; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.referencias)}</div>`);
+        }
+
+        const hasTop = topLines.length > 0;
+        const hasBottom = bottomLines.length > 0;
+        const dividerHtml = (showDivider && hasTop && hasBottom) ? '<div class="holder-divider"></div>' : '';
+
+        return `
+          <div class="holder-50mm" style="width:50mm; ${minHeightStyle} font-family:${fontFamily}; text-align:${textAlign}; border:${showCutBorder ? '0.25mm dashed #9CA3AF' : 'none'};">
+            ${hasTop ? `<div class="holder-zone">${topLines.join('')}</div>` : ''}
+            ${dividerHtml}
+            ${hasBottom ? `<div class="holder-zone">${bottomLines.join('')}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDERIZADO, ESTADÍSTICAS Y FILTROS
+    // =========================================================================
+    function renderAll() {
+      updateStats();
+      populateFilterSelects();
+      applyFilters();
+    }
+
+    function updateStats() {
+      document.getElementById('stat-total').textContent = allCoins.length;
+      const withPhotos = allCoins.filter(c => c.imagen_anverso_url || c.imagen_reverso_url).length;
+      document.getElementById('stat-with-photos').textContent = `${withPhotos} con fotos`;
+
+      const periodCounts = countBy(allCoins, 'periodo');
+      const periodEntries = Object.entries(periodCounts).sort((a, b) => b[1] - a[1]);
+      document.getElementById('stat-periods').textContent = periodEntries.length;
+      document.getElementById('stat-top-period').textContent = periodEntries.length
+        ? `Mayor: ${periodEntries[0][0]} (${periodEntries[0][1]})`
+        : 'Mayor: —';
+
+      const mintCounts = countBy(allCoins, 'ceca');
+      const mintEntries = Object.entries(mintCounts).sort((a, b) => b[1] - a[1]);
+      document.getElementById('stat-mints').textContent = mintEntries.length;
+      document.getElementById('stat-top-mint').textContent = mintEntries.length
+        ? `Principal: ${mintEntries[0][0]} (${mintEntries[0][1]})`
+        : 'Principal: —';
+
+      const metalCounts = countBy(allCoins, 'material_tecnica');
+      const topMetals = Object.entries(metalCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const metalsContainer = document.getElementById('stat-metals');
+      if (!topMetals.length) {
+        metalsContainer.innerHTML = '<span class="text-xs text-[#5C666C]">Sin datos</span>';
+      } else {
+        metalsContainer.innerHTML = topMetals.map(([metal, count]) => {
+          const active = quickMetalFilter === metal;
+          return `
+            <button onclick="toggleQuickMetal('${escapeAttr(metal)}')" class="text-xs px-2.5 py-1 rounded-full border transition ${active ? 'bg-[#8C6226] text-white border-[#8C6226]' : 'bg-[#FAF7F0] text-[#182126] border-[#DCD3BC] hover:border-[#8C6226]'}">
+              ${escapeHtml(metal)}: <strong>${count}</strong>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleQuickMetal(metal) {
+      quickMetalFilter = quickMetalFilter === metal ? '' : metal;
+      updateStats();
+      applyFilters();
+    }
+
+    function populateFilterSelects() {
+      fillSelect('filter-periodo', 'Todos los períodos', uniqueValues(allCoins, 'periodo'));
+      fillSelect('filter-fecha', 'Todas las fechas', uniqueValues(allCoins, 'fecha'));
+      fillSelect('filter-tipo', 'Todos los tipos/valores', uniqueValues(allCoins, 'tipo_valor'));
+      fillSelect('filter-ceca', 'Todas las cecas', uniqueValues(allCoins, 'ceca'));
+    }
+
+    function fillSelect(id, defaultLabel, values) {
+      const select = document.getElementById(id);
+      const current = select.value;
+      select.innerHTML = `<option value="">${defaultLabel}</option>` +
+        values.map(v => `<option value="${escapeAttr(v)}">${escapeHtml(v)}</option>`).join('');
+      if (values.includes(current)) select.value = current;
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const fPeriodo = document.getElementById('filter-periodo').value;
+      const fFecha = document.getElementById('filter-fecha').value;
+      const fTipo = document.getElementById('filter-tipo').value;
+      const fCeca = document.getElementById('filter-ceca').value;
+      const sort = document.getElementById('sort-select').value;
+
+      filteredCoins = allCoins.filter(c => {
+        if (fPeriodo && c.periodo !== fPeriodo) return false;
+        if (fFecha && c.fecha !== fFecha) return false;
+        if (fTipo && c.tipo_valor !== fTipo) return false;
+        if (fCeca && c.ceca !== fCeca) return false;
+        if (quickMetalFilter && c.material_tecnica !== quickMetalFilter) return false;
+
+        if (q) {
+          const haystack = [
+            formatNum(c.num_coleccion),
+            c.identificacion,
+            c.pais_contexto,
+            c.periodo,
+            c.fecha,
+            c.tipo_valor,
+            c.variante,
+            c.ceca,
+            c.material_tecnica,
+            c.ubicacion,
+            c.estado_conservacion,
+            c.anverso,
+            c.leyenda_anverso,
+            c.reverso,
+            c.leyenda_reverso,
+            c.referencias,
+            c.precio_adquisicion,
+            c.notas
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filteredCoins.sort((a, b) => {
+        if (sort === 'num_asc') return a.num_coleccion - b.num_coleccion;
+        if (sort === 'num_desc') return b.num_coleccion - a.num_coleccion;
+        if (sort === 'pais_asc') return (a.pais_contexto || '').localeCompare(b.pais_contexto || '', 'es');
+        if (sort === 'periodo_asc') return (a.periodo || '').localeCompare(b.periodo || '', 'es');
+        if (sort === 'recent') return new Date(b.marca_temporal || 0) - new Date(a.marca_temporal || 0);
+        return 0;
+      });
+
+      renderActiveChips({ fPeriodo, fFecha, fTipo, fCeca, quickMetalFilter });
+      renderResults();
+    }
+
+    function renderActiveChips({ fPeriodo, fFecha, fTipo, fCeca, quickMetalFilter }) {
+      const container = document.getElementById('active-filter-chips');
+      const chips = [];
+      if (fPeriodo) chips.push({ label: `Período: ${fPeriodo}`, clear: () => { document.getElementById('filter-periodo').value = ''; applyFilters(); } });
+      if (fFecha) chips.push({ label: `Fecha: ${fFecha}`, clear: () => { document.getElementById('filter-fecha').value = ''; applyFilters(); } });
+      if (fTipo) chips.push({ label: `Tipo: ${fTipo}`, clear: () => { document.getElementById('filter-tipo').value = ''; applyFilters(); } });
+      if (fCeca) chips.push({ label: `Ceca: ${fCeca}`, clear: () => { document.getElementById('filter-ceca').value = ''; applyFilters(); } });
+      if (quickMetalFilter) chips.push({ label: `Metal: ${quickMetalFilter}`, clear: () => { toggleQuickMetal(quickMetalFilter); } });
+
+      container.innerHTML = '';
+      chips.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.className = 'inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-[#F3EAD8] text-[#8C6226] border border-[#DFCDAE] hover:bg-[#E8D9BC]';
+        btn.innerHTML = `<span>${escapeHtml(ch.label)}</span><span class="font-bold">×</span>`;
+        btn.onclick = ch.clear;
+        container.appendChild(btn);
+      });
+    }
+
+    function resetAllFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-periodo').value = '';
+      document.getElementById('filter-fecha').value = '';
+      document.getElementById('filter-tipo').value = '';
+      document.getElementById('filter-ceca').value = '';
+      quickMetalFilter = '';
+      updateStats();
+      applyFilters();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const cardsBtn = document.getElementById('view-cards-btn');
+      const tableBtn = document.getElementById('view-table-btn');
+      if (mode === 'cards') {
+        cardsBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-[#FFFDF9] text-[#182126] shadow-sm transition';
+        tableBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-[#5C666C] hover:text-[#182126] transition';
+      } else {
+        tableBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-[#FFFDF9] text-[#182126] shadow-sm transition';
+        cardsBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-[#5C666C] hover:text-[#182126] transition';
+      }
+      renderResults();
+    }
+
+    function renderResults() {
+      const counter = document.getElementById('results-counter');
+      counter.textContent = `Mostrando ${filteredCoins.length} ${filteredCoins.length === 1 ? 'ficha' : 'fichas'} del gabinete`;
+
+      const cardsContainer = document.getElementById('coins-cards-container');
+      const tableContainer = document.getElementById('coins-table-container');
+      const emptyState = document.getElementById('empty-state');
+
+      if (!filteredCoins.length) {
+        cardsContainer.classList.add('hidden');
+        tableContainer.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      if (viewMode === 'cards') {
+        tableContainer.classList.add('hidden');
+        cardsContainer.classList.remove('hidden');
+
+        cardsContainer.innerHTML = filteredCoins.map(c => {
+          const isSelectedForLabel = selectedLabelNums.has(c.num_coleccion);
+          const hasPhotos = c.imagen_anverso_url || c.imagen_reverso_url;
+          const thumbsHtml = hasPhotos ? `
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              ${c.imagen_anverso_url ? `
+                <div class="relative aspect-square rounded-xl overflow-hidden border border-[#E5DEC9] bg-[#F5EFE2]">
+                  <img src="${escapeHtml(c.imagen_anverso_url)}" alt="Anverso #${formatNum(c.num_coleccion)}" loading="lazy" class="w-full h-full object-cover" onerror="this.parentElement.style.display='none'" />
+                  <span class="absolute bottom-1 left-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#182126]/75 text-white">Anv.</span>
+                </div>
+              ` : ''}
+              ${c.imagen_reverso_url ? `
+                <div class="relative aspect-square rounded-xl overflow-hidden border border-[#E5DEC9] bg-[#F5EFE2]">
+                  <img src="${escapeHtml(c.imagen_reverso_url)}" alt="Reverso #${formatNum(c.num_coleccion)}" loading="lazy" class="w-full h-full object-cover" onerror="this.parentElement.style.display='none'" />
+                  <span class="absolute bottom-1 left-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#182126]/75 text-white">Rev.</span>
+                </div>
+              ` : ''}
+            </div>
+          ` : '';
+
+          return `
+            <article onclick="openDetailModal(${c.num_coleccion})" class="card-surface card-hover rounded-2xl p-4 flex flex-col justify-between gap-3 cursor-pointer ${isSelectedForLabel ? 'ring-2 ring-[#8C6226]' : ''}">
+              <div class="space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <label onclick="event.stopPropagation()" title="Seleccionar para etiqueta 50 mm" class="inline-flex items-center cursor-pointer">
+                      <input type="checkbox" ${isSelectedForLabel ? 'checked' : ''} onchange="toggleLabelSelection(${c.num_coleccion}, event)" class="w-4 h-4 rounded accent-[#8C6226]" />
+                    </label>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-[#182126] text-[#E6C587] text-xs font-bold tracking-wide">#${formatNum(c.num_coleccion)}</span>
+                  </div>
+                  <div class="flex flex-wrap justify-end gap-1">
+                    ${c.estado_conservacion ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F3EAD8] text-[#8C6226] border border-[#DFCDAE]">${escapeHtml(c.estado_conservacion)}</span>` : ''}
+                    ${c.material_tecnica ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#FAF7F0] text-[#4C565C] border border-[#DCD3BC]">${escapeHtml(c.material_tecnica)}</span>` : ''}
+                  </div>
+                </div>
+
+                <div>
+                  <div class="text-xs font-semibold uppercase tracking-wider text-[#8C6226] truncate">${escapeHtml(c.pais_contexto || 'Sin contexto')}</div>
+                  <h3 class="font-serif-display text-xl font-bold text-[#182126] leading-snug line-clamp-2">${escapeHtml(c.identificacion || 'Pieza sin identificar')}</h3>
+                </div>
+
+                ${thumbsHtml}
+
+                <div class="text-xs text-[#5C666C] space-y-1">
+                  ${c.periodo ? `<div><strong class="text-[#3B4347]">Período:</strong> ${escapeHtml(c.periodo)}</div>` : ''}
+                  <div class="flex flex-wrap gap-x-3 gap-y-0.5">
+                    ${c.fecha ? `<span><strong class="text-[#3B4347]">Fecha:</strong> ${escapeHtml(c.fecha)}</span>` : ''}
+                    ${c.tipo_valor ? `<span><strong class="text-[#3B4347]">Valor:</strong> ${escapeHtml(c.tipo_valor)}</span>` : ''}
+                    ${c.ceca ? `<span><strong class="text-[#3B4347]">Ceca:</strong> ${escapeHtml(c.ceca)}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2.5 border-t border-[#EFE8D6] flex items-center justify-between gap-2 text-[11px] text-[#5C666C]">
+                <span class="truncate">${c.ubicacion ? `📍 ${escapeHtml(c.ubicacion)}` : (c.precio_adquisicion ? `💶 ${escapeHtml(c.precio_adquisicion)}` : (c.referencias ? escapeHtml(c.referencias) : 'Ver ficha completa'))}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="event.stopPropagation(); duplicateCoin(${c.num_coleccion})" class="font-semibold text-[#3B4347] hover:text-[#8C6226] transition">Duplicar</button>
+                  <span class="font-semibold text-[#8C6226]">Ficha →</span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      } else {
+        cardsContainer.classList.add('hidden');
+        tableContainer.classList.remove('hidden');
+
+        document.getElementById('coins-table-body').innerHTML = filteredCoins.map(c => {
+          const isSelectedForLabel = selectedLabelNums.has(c.num_coleccion);
+          return `
+            <tr onclick="openDetailModal(${c.num_coleccion})" class="hover:bg-[#FAF7F0] cursor-pointer transition ${isSelectedForLabel ? 'bg-[#F3EAD8]/35' : ''}">
+              <td onclick="event.stopPropagation()" class="py-3 px-3 text-center">
+                <input type="checkbox" ${isSelectedForLabel ? 'checked' : ''} onchange="toggleLabelSelection(${c.num_coleccion}, event)" class="w-4 h-4 accent-[#8C6226]" />
+              </td>
+              <td class="py-3 px-4 font-bold text-xs text-[#8C6226]">#${formatNum(c.num_coleccion)}</td>
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-1.5">
+                  ${c.imagen_anverso_url ? `<img src="${escapeHtml(c.imagen_anverso_url)}" class="w-9 h-9 rounded-lg object-cover border border-[#DCD3BC]" onerror="this.style.display='none'" />` : ''}
+                  ${c.imagen_reverso_url ? `<img src="${escapeHtml(c.imagen_reverso_url)}" class="w-9 h-9 rounded-lg object-cover border border-[#DCD3BC]" onerror="this.style.display='none'" />` : ''}
+                  ${(!c.imagen_anverso_url && !c.imagen_reverso_url) ? '<span class="text-xs text-[#9AA2A6]">—</span>' : ''}
+                </div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-semibold text-[#182126]">${escapeHtml(c.identificacion || 'Sin identificar')}</div>
+                <div class="text-xs text-[#5C666C]">${escapeHtml(c.pais_contexto || '')}</div>
+              </td>
+              <td class="py-3 px-4 text-xs">
+                <div>${escapeHtml(c.periodo || '—')}</div>
+                <div class="text-[#5C666C]">${escapeHtml(c.fecha || '')}</div>
+              </td>
+              <td class="py-3 px-4 text-xs">
+                <div>${escapeHtml(c.tipo_valor || '—')}</div>
+                <div class="text-[#5C666C]">${escapeHtml(c.ceca || '')}</div>
+              </td>
+              <td class="py-3 px-4 text-xs">
+                <div>${escapeHtml(c.estado_conservacion || '—')}</div>
+                <div class="text-[#5C666C]">${escapeHtml(c.ubicacion || '')}</div>
+              </td>
+              <td onclick="event.stopPropagation()" class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                <button type="button" onclick="duplicateCoin(${c.num_coleccion})" class="text-xs font-semibold text-[#3B4347] hover:text-[#8C6226]">Duplicar</button>
+                <button type="button" onclick="openCoinModal(allCoins.find(x => x.num_coleccion === ${c.num_coleccion}))" class="text-xs font-semibold text-[#8C6226] hover:underline">Editar</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // IMPORTAR / EXPORTAR CSV
+    // =========================================================================
+    function exportCSV() {
+      const headers = [
+        'num_coleccion', 'pais_contexto', 'periodo', 'fecha', 'tipo_valor',
+        'variante', 'ceca', 'material_tecnica', 'peso', 'medida',
+        'ubicacion', 'estado_conservacion', 'imagen_anverso_url', 'imagen_reverso_url',
+        'anverso', 'leyenda_anverso', 'reverso', 'leyenda_reverso',
+        'referencias', 'precio_adquisicion', 'identificacion', 'notas'
+      ];
+
+      const rows = [headers.join(',')];
+      allCoins.forEach(c => {
+        const line = headers.map(h => `"${String(c[h] ?? '').replace(/"/g, '""')}"`).join(',');
+        rows.push(line);
+      });
+
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fichas-lectura-${getTodayISO()}.json`;
-      document.body.appendChild(a);
+      a.download = `gabinete_numismatico_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
-      a.remove();
       URL.revokeObjectURL(url);
-      showToast('Copia de seguridad descargada.', 'success');
-    });
+    }
 
-    el.btnImportJson.addEventListener('click', () => {
-      el.importJsonInput.value = '';
-      el.importJsonInput.click();
-    });
-
-    el.importJsonInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
+    async function handleCSVImport(event) {
+      const file = event.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const imported = JSON.parse(String(reader.result));
-          if (!Array.isArray(imported)) throw new Error('Formato no válido');
-          const existingIds = new Set(state.fichas.map(f => f.id));
-          const addedItems = [];
-          imported.forEach((item, idx) => {
-            if (item && typeof item === 'object' && !existingIds.has(item.id)) {
-              const ficha = {
-                id: item.id || `f_${Date.now()}_${idx}`,
-                titulo: item.titulo || 'Sin título',
-                texto: item.texto || '',
-                obra: item.obra || '',
-                autor: item.autor || '',
-                pagina: item.pagina || '',
-                fecha: item.fecha || getTodayISO(),
-                updatedAt: Number(item.updatedAt) || Date.now()
-              };
-              state.fichas.push(ficha);
-              addedItems.push(ficha);
-            }
-          });
-          saveFichasLocal();
-          if (sb && currentUser && addedItems.length > 0) {
-            await sb.from(TABLE_NAME).upsert(addedItems.map(f => toRow(f, currentUser.id)), { onConflict: 'id' });
-          }
-          renderList();
-          showToast(`Se importaron ${addedItems.length} fichas nuevas.`, 'success');
-        } catch {
-          showToast('El archivo JSON no es válido.', 'error');
-        }
-      };
-      reader.readAsText(file);
-    });
 
-    el.btnAuth.addEventListener('click', async () => {
-      if (!sb) {
-        showToast('Cliente Supabase no disponible.', 'error');
+      const text = await file.text();
+      const lines = parseCSVLines(text);
+      if (lines.length < 2) {
+        showToast('El archivo CSV está vacío o no tiene filas válidas.', true);
         return;
       }
-      if (currentUser) {
-        await sb.auth.signOut();
-        showToast('Sesión cerrada.', 'info');
+
+      const rawHeaders = lines[0].map(h => h.trim().toLowerCase());
+      const imported = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const row = lines[i];
+        if (!row.some(cell => cell.trim() !== '')) continue;
+
+        const getVal = (...keys) => {
+          for (const k of keys) {
+            const idx = rawHeaders.indexOf(k);
+            if (idx >= 0 && row[idx] !== undefined) return row[idx].trim();
+          }
+          return '';
+        };
+
+        const num = parseInt(getVal('num_coleccion', '# colección', 'numero', 'id'), 10) || i;
+        imported.push(normalizeCoinRecord({
+          num_coleccion: num,
+          pais_contexto: getVal('pais_contexto', 'país / contexto', 'pais'),
+          periodo: getVal('periodo', 'período'),
+          fecha: getVal('fecha'),
+          tipo_valor: getVal('tipo_valor', 'tipo o valor', 'valor'),
+          variante: getVal('variante'),
+          ceca: getVal('ceca'),
+          material_tecnica: getVal('material_tecnica', 'material', 'metal'),
+          peso: getVal('peso'),
+          medida: getVal('medida', 'diametro'),
+          ubicacion: getVal('ubicacion', 'ubicación'),
+          estado_conservacion: getVal('estado_conservacion', 'estado de conservación', 'conservacion'),
+          imagen_anverso_url: getVal('imagen_anverso_url', 'url imagen anverso', 'anverso_url'),
+          imagen_reverso_url: getVal('imagen_reverso_url', 'url imagen reverso', 'reverso_url'),
+          anverso: getVal('anverso'),
+          leyenda_anverso: getVal('leyenda_anverso', 'leyenda anverso', 'leyenda_anv', 'anverso_leyenda'),
+          reverso: getVal('reverso'),
+          leyenda_reverso: getVal('leyenda_reverso', 'leyenda reverso', 'leyenda_rev', 'reverso_leyenda'),
+          referencias: getVal('referencias'),
+          precio_adquisicion: getVal('precio_adquisicion', 'precio de adquisición', 'precio', 'coste'),
+          identificacion: getVal('identificacion', 'identificación', 'titulo'),
+          notas: getVal('notas', 'observaciones')
+        }));
+      }
+
+      allCoins = imported;
+      saveLocalCache();
+      renderAll();
+
+      if (supabaseClient && currentSession && imported.length) {
+        const upsertRows = imported.map(({ id, ...rest }) => rest);
+        const { error } = await supabaseClient
+          .from(TABLE_NAME)
+          .upsert(upsertRows, { onConflict: 'num_coleccion' });
+
+        if (error) {
+          showToast(`Importadas ${imported.length} fichas en local, pero error en Supabase: ${error.message}`, true);
+        } else {
+          showToast(`Importadas y sincronizadas ${imported.length} fichas con Supabase.`);
+        }
       } else {
-        el.authModal.classList.remove('hidden');
+        showToast(`Importadas ${imported.length} fichas en local.`);
       }
-    });
 
-    el.authCancel.addEventListener('click', () => el.authModal.classList.add('hidden'));
+      event.target.value = '';
+    }
 
-    el.authForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!sb) return;
-      const { error } = await sb.auth.signInWithPassword({
-        email: el.authEmail.value.trim(),
-        password: el.authPassword.value
-      });
-      if (error) {
-        showToast('Error al iniciar sesión: ' + error.message, 'error');
-        return;
-      }
-      el.authModal.classList.add('hidden');
-      el.authPassword.value = '';
-      showToast('Sesión iniciada. Sincronizando...', 'success');
-    });
+    function parseCSVLines(text) {
+      const rows = [];
+      let current = [];
+      let cell = '';
+      let inQuotes = false;
 
-    el.btnSyncNow.addEventListener('click', async () => {
-      if (!sb || !currentUser) {
-        showToast('Inicia sesión para sincronizar con Supabase.', 'info');
-        return;
-      }
-      await syncFromSupabase();
-      showToast('Sincronizado con Supabase.', 'success');
-    });
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
 
-    el.tabEditor.addEventListener('click', () => switchTab('editor'));
-    el.tabList.addEventListener('click', () => switchTab('list'));
-    el.btnNewTop.addEventListener('click', () => { resetForm(); switchTab('editor'); });
-    el.btnClear.addEventListener('click', resetForm);
-    el.btnDuplicateEditor.addEventListener('click', async () => {
-      const titulo = el.titulo.value.trim();
-      const texto = el.texto.value;
-      if (!titulo && !texto.trim()) {
-        showToast('Escribe un título o texto antes de duplicar.', 'info');
-        return;
-      }
-      const copy = await duplicateFichaData({
-        titulo: titulo || 'Sin título',
-        texto,
-        obra: el.obra.value.trim(),
-        autor: el.autor.value.trim(),
-        pagina: el.pagina.value.trim()
-      });
-      loadFichaIntoEditor(copy);
-      showToast('Ficha duplicada y abierta para editar.', 'success');
-    });
-
-    el.btnSelectAll.addEventListener('click', () => {
-      state.fichas.forEach(f => state.selectedIds.add(f.id));
-      updateBadge();
-      renderList();
-    });
-
-    el.btnSelectNone.addEventListener('click', () => {
-      state.selectedIds.clear();
-      updateBadge();
-      renderList();
-    });
-
-    el.btnOrientLand.addEventListener('click', () => setOrientation('landscape'));
-    el.btnOrientPort.addEventListener('click', () => setOrientation('portrait'));
-    el.searchInput.addEventListener('input', (e) => {
-      state.searchQuery = e.target.value;
-      renderList();
-    });
-
-    [el.titulo, el.texto, el.obra, el.autor, el.pagina, el.fecha].forEach(input => {
-      input.addEventListener('input', updatePreview);
-    });
-
-    window.addEventListener('DOMContentLoaded', async () => {
-      loadFichasLocal();
-      el.fecha.value = getTodayISO();
-      setOrientation('landscape');
-      updatePreview();
-      updateAuthUI();
-
-      if (sb) {
-        const { data } = await sb.auth.getSession();
-        currentUser = data?.session?.user || null;
-        updateAuthUI();
-        if (currentUser) {
-          await syncFromSupabase();
-          subscribeRealtime();
-        }
-
-        sb.auth.onAuthStateChange(async (_event, session) => {
-          currentUser = session?.user || null;
-          updateAuthUI();
-          if (currentUser) {
-            await syncFromSupabase();
-            subscribeRealtime();
-          } else if (realtimeChannel) {
-            sb.removeChannel(realtimeChannel);
-            realtimeChannel = null;
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
           }
-        });
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',' || ch === ';') {
+            current.push(cell);
+            cell = '';
+          } else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+            if (ch === '\r') i++;
+            current.push(cell);
+            rows.push(current);
+            current = [];
+            cell = '';
+          } else {
+            cell += ch;
+          }
+        }
       }
-    });
+      if (cell.length > 0 || current.length > 0) {
+        current.push(cell);
+        rows.push(current);
+      }
+      return rows;
+    }
+
+    // =========================================================================
+    // UTILIDADES
+    // =========================================================================
+    function formatNum(n) {
+      return String(n || 0).padStart(3, '0');
+    }
+
+    function countBy(arr, key) {
+      const map = {};
+      arr.forEach(item => {
+        const val = (item[key] || '').trim();
+        if (val) map[val] = (map[val] || 0) + 1;
+      });
+      return map;
+    }
+
+    function uniqueValues(arr, key) {
+      return [...new Set(arr.map(item => (item[key] || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? '').replace(/'/g, "\\'").replace(/"/g, '"');
+    }
+
+    function showToast(message, isError = false) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl px-4 py-3 text-xs sm:text-sm font-medium shadow-lg border transition ${
+        isError
+          ? 'bg-[#3D1212] text-red-100 border-red-700'
+          : 'bg-[#182126] text-[#FAF7F0] border-[#8C6226]/50'
+      }`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, isError ? 7000 : 3500);
+    }
   </script>
 </body>
 </html>
